@@ -243,7 +243,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
 <section id="v-verbas" class="view" hidden>
   <div class="card filters">
     <div class="field"><label for="vSit">Situação</label><select id="vSit"><option value="ativa">Ativas hoje</option><option value="">Todas</option><option value="fim">Encerradas</option></select></div>
-    <div class="field"><label for="vCanal">Canal</label><select id="vCanal"><option value="">Todos os canais</option><option value="todos">Sem canal (vale em todos)</option><option value="ml">Mercado Livre</option><option value="cb">Casas Bahia</option><option value="mgl">Magalu</option><option value="shp">Shopee</option><option value="amz">Amazon</option></select></div>
+    <div class="field"><label for="vCanal">Canal</label><select id="vCanal"><option value="">Todos os canais</option><option value="todos">Sem canal (vale em todos)</option><option value="ml">Mercado Livre</option><option value="cb">Casas Bahia</option><option value="mgl">Magalu</option><option value="shp">Shopee</option><option value="amz">Amazon</option><option value="crf">Carrefour</option></select></div>
     <div class="field" style="flex:1 1 220px"><label for="vQ">Filtrar por SKU, produto, fornecedor ou ND</label><input id="vQ" type="search" autocomplete="off"></div>
   </div>
   <p class="nota" id="vNota">Espelho da aba "Aplicações de Verba" da planilha Verbas. Só leitura: para mudar, edite a planilha de verbas. A coluna Verba da calculadora usa as aplicações ativas na data de referência.</p>
@@ -312,7 +312,7 @@ function numK(v){var t=String(v==null?"":v).trim();if(/^-?\d+(\.\d+)?$/.test(t))
 // Planilha de peso cúbico: fretes por SKU (mesmas colunas que a planilha de preços já consulta)
 var VB={sid:"1qXc13_1Om1doX5exy6TCvAJxoRgELjxoTyd-mi_Hf8I",aba:"'Aplicações de Verba'",titulo:"Verbas"};
 var PC={sid:"1sVXUbmE0vAPzSqfFEBoftqWEKT0oD2fOoxz9NHZQ-gI",aba:"'Todos os Produtos'",titulo:"Peso cubico Com Formula 2.0"};
-var PCMAP={mlp:"ml",mlc:"ml",cb:"cb",amz:"amz"}; // ML = coluna J, Casas Bahia = coluna W, Amazon = coluna O
+var PCMAP={mlp:"ml",mlc:"ml",cb:"cb",amz:"amz",crf:"cb"}; // ML = coluna J, Casas Bahia = coluna W, Amazon = coluna O
 // Comissão do Mercado Livre por categoria: [Clássico, Premium]. Fonte: tabela da Koncili (médias praticadas)
 var CAT={"Acessórios para Veículos":[.12,.17],"Agro":[.115,.165],"Alimentos e Bebidas":[.14,.19],"Antiguidades e coleções":[.115,.165],"Arte, Papelaria e Armarinho":[.115,.165],"Bebês":[.14,.19],"Beleza e Cuidado Pessoal":[.14,.19],"Brinquedos e Hobbies":[.115,.165],"Calçados, Roupas e Bolsas":[.14,.19],"Câmeras e acessórios":[.11,.16],"Casa, Móveis e Decoração":[.115,.165],"Construção":[.115,.165],"Eletrodomésticos":[.11,.16],"Eletrônicos, Áudio e Vídeo":[.13,.18],"Esportes e Fitness":[.14,.19],"Festas e Lembrancinhas":[.115,.165],"Games":[.13,.18],"Informática":[.11,.16],"Indústria e Comércio":[.12,.17],"Ingressos":[.115,.165],"Instrumentos Musicais":[.115,.165],"Joias e Relógios":[.125,.175],"Livros, Revistas e Comics":[.12,.17],"Música, Filmes e Seriados":[.12,.17],"Pet Shop":[.125,.175],"Saúde":[.12,.17]};
 function catNeg(t){t=norm(t);if(t==="edom"||t.indexOf("eletrodom")===0||t.indexOf("eletroport")===0)return "Eletrodomésticos";if(t.indexOf("audio")===0)return "Eletrônicos, Áudio e Vídeo";return null}
@@ -330,7 +330,9 @@ var CH=[
  {id:"cb",nome:"Casas Bahia",tab:"pv",kind:"bol",c:{verba:118,com:120,frete:121,ads:125,alvo:129,alvoMin:130,padrao:133,min:134,prat:135,bol:137,margem:139,bm:140,bs:141,final:142,acr:143}},
  {id:"mgl",nome:"Magalu",tab:"pv",kind:"mgl",c:{verba:11,com:12,frete:14,q:16,ads:17,alvo:25,alvoMin:26,padrao:30,min:31,prat:32,ai:34,margem:35,final:38,acr:39,ao:40,reb:36,bm:40,bs:41}},
  {id:"shp",nome:"Shopee",tab:"pv",kind:"bol",c:{verba:220,com:222,frete:223,ads:227,alvo:231,alvoMin:232,padrao:235,min:236,prat:237,bol:239,margem:241,bm:242,bs:243,final:244,acr:245}},
- {id:"amz",nome:"Amazon",tab:"pv",kind:"bol",c:{verba:145,com:147,frete:148,ads:152,alvo:156,alvoMin:157,padrao:160,min:161,prat:162,bol:164,margem:166,bm:167,bs:168,final:169,acr:170}}
+ {id:"amz",nome:"Amazon",tab:"pv",kind:"bol",c:{verba:145,com:147,frete:148,ads:152,alvo:156,alvoMin:157,padrao:160,min:161,prat:162,bol:164,margem:166,bm:167,bs:168,final:169,acr:170}},
+ // Carrefour: não lê colunas da planilha de preços; usa as fórmulas da Casas Bahia com a linha "Carrefour" da aba Comissões
+ {id:"crf",nome:"Carrefour",tab:null,kind:"bol",comoCb:true,c:{}}
 ];
 
 /* ---------- funções puras ---------- */
@@ -365,7 +367,7 @@ function recalc(k,s,c,alvo,alvoMin){
   if(alvo==null)alvo=c.alvo;if(alvoMin==null)alvoMin=c.alvoMin;
   if(alvo==null||alvoMin==null||s.G==null) return null;
   var I=nz(s.I),J=nz(s.J),K=nz(s.K),com=nz(c.com),ads=nz(c.ads),F=s.F==null?s.G:s.F,liq=s.G-F*nz(c.verba),dp,dm,mk,mkm,fr;
-  if(k.kind==="bol"){var r=I+J+K+com+ads,b=nz(c.bol);dp=100-((k.id==="cb"?r+b:r)*100+alvo);dm=100-((r+b)*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
+  if(k.kind==="bol"){var r=I+J+K+com+ads,b=nz(c.bol);dp=100-(((k.id==="cb"||k.comoCb)?r+b:r)*100+alvo);dm=100-((r+b)*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
     return {padrao:mk*s.G+fr-nz(c.acr),min:mkm*liq+fr-nz(c.acr)};}
   if(k.kind==="ml"){var r2=I+J+K+com;dp=100-(r2*100+alvo);dm=100-(r2*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
     return {padrao:(mk*liq+fr)*(1+ads),min:(mkm*liq+fr)*(1+ads)-nz(c.acr)};}
@@ -420,9 +422,9 @@ function faixa(m,e){
 function pilMargem(m,e){if(m==null)return document.createTextNode("—");return h("span",{class:"pill "+faixa(m,e).cl,style:"font-size:13px",text:pct(m)})}
 function chDe(id){for(var i=0;i<CH.length;i++)if(CH[i].id===id)return CH[i];return null}
 function produtoDe(sku){return S.porSku[sku]||S.porSku[base(sku)]||null}
-var LINHA={mlp:"mercado livre (premium)",mlc:"mercado livre (classico)",me1p:"mercado livre (premium)",me1c:"mercado livre (classico)",cb:"via varejo",mgl:"magalu",shp:"shopee",amz:"amazon"};
+var LINHA={mlp:"mercado livre (premium)",mlc:"mercado livre (classico)",me1p:"mercado livre (premium)",me1c:"mercado livre (classico)",cb:"via varejo",mgl:"magalu",shp:"shopee",amz:"amazon",crf:"carrefour"};
 var USA_TOTAL={mgl:1,shp:1}; // canais em que a planilha usa a comissão total; nos outros usa a coluna Comissão
-var PART={cb:.4,amz:.33,shp:.4,mgl:.55,mlp:.45,me1p:.45,mlc:1,me1c:1};
+var PART={crf:.4,cb:.4,amz:.33,shp:.4,mgl:.55,mlp:.45,me1p:.45,mlc:1,me1c:1};
 var COLS=[["c",2,1],["d",3,1],["e",4,0],["f",5,0],["g",6,1],["h",7,1],["pm",-1,1],["ps",-1,1],["i",8,1]]; // chave, coluna na aba Comissões, é percentual
 function chaveLinha(r){return String((r&&r[0])||"").trim().toLowerCase()}
 function linhaPar(nome){var o=null;(S.par||[]).forEach(function(r,i){if(i&&!o&&chaveLinha(r)===nome){o={b:num(r[1])};COLS.forEach(function(c){if(c[1]>=0)o[c[0]]=num(r[c[1]])})}});return o}
@@ -441,7 +443,7 @@ function canalNovo(k){
   var sh=linhaPar(LINHA[k.id]);if(!sh||sh.e==null||sh.f==null)return null;
   var com=USA_TOTAL[k.id]?sh.b:sh.c;if(com==null)return null;if(k.id==="me1p"||k.id==="me1c")com=com*0.85;
   var o={verba:0,com:com,frete:0,ads:nz(sh[k.kind==="ml"?"d":k.kind==="mgl"?"h":"g"]),alvo:sh.e,alvoMin:sh.f,padrao:null,min:null,prat:null,margem:null,final:null};
-  if(k.kind==="bol"){o.bol=0;o.acr=0}if(k.kind==="mgl"){o.q=0;o.ai=0;o.acr=0;o.ao=0}return o;
+  if(k.kind==="bol"){o.bol=0;o.acr=0}if(k.kind==="mgl"){o.q=0;o.ai=0;o.acr=0;o.ao=0}if(!k.tab)o._calc=true;return o;
 }
 // Fatia do desconto à vista da Sanbox que a planilha lança na margem (coluna Boleto Desconto)
 function partBoleto(k,def){if(def&&def.share!=null)return def.share;var sh=linhaPar(LINHA[k.id]);return sh&&sh.i!=null?sh.i:(PART[k.id]||0)}
@@ -473,6 +475,7 @@ function canaisVerba(t){
   if(/magalu|magazine/.test(n))p(["mgl"]);
   if(/shopee/.test(n))p(["shp"]);
   if(/amazon/.test(n))p(["amz"]);
+  if(/carrefour/.test(n))p(["crf"]);
   return achou?o:{};
 }
 // ativa: já começou, sem data de encerramento vencida e sem ter atingido a quantidade prevista
@@ -490,7 +493,7 @@ function verbasDe(k,l,ref){
 function efetivo(s,k,l,ref,simCom){
   var d0=S.porSku[l]||s,c0=d0.ch[k.id];if(!c0)return null;var d=comImpostos(d0);
   var c={},x;for(x in c0)c[x]=c0[x];
-  var n=vigenteEm((S.neg[k.id]||{})[l],ref),def=padraoCanal(k),aj=S.aj[chaveAj(k.id,l)]||null,mudou=!!d._imp||!!d0.novo||!!d0._custoKd;
+  var n=vigenteEm((S.neg[k.id]||{})[l],ref),def=padraoCanal(k),aj=S.aj[chaveAj(k.id,l)]||null,mudou=!!d._imp||!!d0.novo||!!d0._custoKd||!!c0._calc;
   var o={d:d,c:c,neg:n,aj:aj,comPadrao:def.com!=null?def.com:c0.com,padrao:c0.padrao,min:c0.min,margem:c0.margem,recalc:false,fonteCom:"planilha",fontePix:"planilha",negIgnorada:false};
   if(def.com!=null){c.com=def.com;o.fonteCom="padrao"}
   if(k.kind==="ml"){var ct=catDe(d0);if(ct&&CAT[ct.nome]){var cc=CAT[ct.nome][(k.id==="mlp"||k.id==="me1p")?1:0];if(k.id==="me1p"||k.id==="me1c")cc=cc*0.85;c.com=cc;o.fonteCom="cat";o.cat=ct.nome;o.comPadrao=cc}}
@@ -539,7 +542,7 @@ function efetivo(s,k,l,ref,simCom){
 // fin = preço final ao cliente depois do rebate (Meli, Magalu) ou da verba (Shopee); o desconto da Sanbox no PIX/boleto incide sobre ele
 function margemVista(k,e,P,fin){if(!e||!(P>0))return null;var c={},x;for(x in e.c)c[x]=e.c[x];c.bol=0;c.ai=0;return margemC(k,e.d,c,P-e.bs*(fin==null?P:fin))}
 // O que se negocia em cada canal na simulação: rebate em % (Meli e Magalu), comissão (Casas Bahia e Amazon), verba em valor (Shopee)
-function tipoX(k){return (k.kind==="ml"||k.kind==="mgl")?"reb":(k.id==="cb"||k.id==="amz")?"com":"verba"}
+function tipoX(k){return (k.kind==="ml"||k.kind==="mgl")?"reb":(k.id==="cb"||k.id==="amz"||k.id==="crf")?"com":"verba"}
 function simComDe(k,id){var x=S.sim[id+"#x"];return tipoX(k)==="com"&&x!=null?x:null}
 function txVista(e){return (nz(e.c.reb)?"rebate "+pct(e.c.reb)+", ":"")+"canal "+pct(e.bm)+" + Sanbox "+pct(e.bs)}
 // Campo editável na linha (PIX/boleto canal, PIX/boleto Sanbox, frete do Meli): recalcula a linha a cada tecla e grava ao sair do campo
@@ -989,7 +992,7 @@ function celVerba(e,c){
 function rVerbas(){
   var tb=$("tVerba").tBodies[0],st=$("vSit").value,ca=$("vCanal").value,q=norm($("vQ").value.trim());limpa(tb);
   if(S.vbInfo&&S.vbInfo.erro){tb.appendChild(h("tr",null,h("td",{colspan:"16",class:"muted",text:"Não foi possível ler a planilha de verbas agora. A calculadora segue com a verba da planilha de preços."})));return}
-  var ids={ml:["mlp","mlc","me1p","me1c"],cb:["cb"],mgl:["mgl"],shp:["shp"],amz:["amz"]},rot={ativa:["good","Ativa"],encerrada:["","Encerrada"],qtd:["warn","Quantidade atingida"],futura:["","Ainda não começou"]};
+  var ids={ml:["mlp","mlc","me1p","me1c"],cb:["cb"],mgl:["mgl"],shp:["shp"],amz:["amz"],crf:["crf"]},rot={ativa:["good","Ativa"],encerrada:["","Encerrada"],qtd:["warn","Quantidade atingida"],futura:["","Ainda não começou"]};
   var l=S.verbas.filter(function(v){var s=sitVerba(v,S.ref);
     if(st==="ativa"&&s!=="ativa")return false;if(st==="fim"&&s!=="encerrada"&&s!=="qtd")return false;
     if(ca==="todos"&&v.canais!==null)return false;if(ca&&ca!=="todos"&&v.canais!==null&&!ids[ca].some(function(i){return v.canais[i]}))return false;
@@ -1136,7 +1139,7 @@ async function carregar(refresh,quieto){
       var sku=String((r&&r[0])||"").trim();if(!sku||sku==="SKU"||por[sku])return;
       var a=g.pv[i]||[],m=linhaMe[sku]!=null?(g.me[linhaMe[sku]]||[]):null;
       var s={sku:sku,nome:String(a[0]||"").trim(),marca:String(a[2]||"").trim(),compra:num(a[3]),desc:num(a[4]),F:num(a[5]),G:num(a[6]),I:num(a[8]),J:num(a[9]),K:num(a[10]),ch:{}};
-      CH.forEach(function(k){var src=k.tab==="pv"?a:m;if(!src)return;var o={},c;for(c in k.c)o[c]=num(src[k.c[c]]);s.ch[k.id]=o});
+      CH.forEach(function(k){if(!k.tab){var cn=canalNovo(k);if(cn)s.ch[k.id]=cn;return}var src=k.tab==="pv"?a:m;if(!src)return;var o={},c;for(c in k.c)o[c]=num(src[k.c[c]]);s.ch[k.id]=o});
       skus.push(s);por[sku]=s;
     });
     if(!skus.length)throw {code:"formato"};
