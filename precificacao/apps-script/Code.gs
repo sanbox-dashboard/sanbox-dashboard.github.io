@@ -27,6 +27,47 @@ function aba_() {
   return ss.getSheetByName('dados');
 }
 
+// Cópia rápida da última leitura de cada lote, guardada na aba "cache" da planilha de dados.
+// A página abre por ela (1 a 2 segundos) e depois pede a leitura direta em segundo plano.
+function abaCopia_() {
+  var ss = aba_().getParent();
+  return ss.getSheetByName('cache') || ss.insertSheet('cache');
+}
+function copiaLer_(chave) {
+  try {
+    var aba = abaCopia_(), n = aba.getLastRow();
+    if (!n) return null;
+    var chaves = aba.getRange(1, 1, n, 1).getValues();
+    for (var i = 0; i < n; i++) {
+      if (chaves[i][0] !== chave) continue;
+      var cab = aba.getRange(i + 1, 2, 1, 2).getValues()[0], partes = Number(cab[1]);
+      if (!partes) return null;
+      var pedacos = aba.getRange(i + 1, 4, 1, partes).getValues()[0];
+      return { quando: Number(cab[0]), texto: pedacos.map(function (x) { return String(x).slice(1); }).join('') };
+    }
+  } catch (e) {}
+  return null;
+}
+function copiaGravar_(chave, texto) {
+  var trava = LockService.getScriptLock();
+  try {
+    if (!trava.tryLock(15000)) return;
+    var aba = abaCopia_(), n = aba.getLastRow(), linha = n + 1;
+    if (n) {
+      var chaves = aba.getRange(1, 1, n, 1).getValues();
+      for (var i = 0; i < n; i++) if (chaves[i][0] === chave) { linha = i + 1; break; }
+    }
+    var pedacos = [];
+    for (var c = 0; c < texto.length; c += 45000) pedacos.push('~' + texto.substr(c, 45000));
+    if (aba.getMaxColumns() < pedacos.length + 3) aba.insertColumnsAfter(aba.getMaxColumns(), pedacos.length + 3 - aba.getMaxColumns());
+    if (linha <= n) aba.getRange(linha, 1, 1, aba.getMaxColumns()).clearContent();
+    aba.getRange(linha, 1, 1, pedacos.length + 3).setValues([[chave, Date.now(), pedacos.length].concat(pedacos)]);
+  } catch (e) {
+  } finally {
+    try { trava.releaseLock(); } catch (x) {}
+  }
+}
+
 function saida_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -44,6 +85,7 @@ var PLANILHAS = {
 // Leitura.
 //   ?a=all                      -> tudo o que foi gravado no sistema
 //   ?a=ler&doc=ID&range=A1      -> valores (como aparecem na tela) de um intervalo de uma das planilhas acima
+//   ?a=lote&doc=ID&ranges=A1|B1 -> vários intervalos da mesma planilha em um pedido só
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.a === 'ler') {
@@ -56,6 +98,30 @@ function doGet(e) {
       return saida_({ values: valores });
     } catch (erro) {
       return saida_({ erro: String(erro) });
+    }
+  }
+  if (p.a === 'lote') {
+    try {
+      var abasL = PLANILHAS[p.doc];
+      if (!abasL) return saida_({ erro: 'planilha não permitida' });
+      var pedidos = String(p.ranges || '').split('|');
+      if (!pedidos.length || pedidos.length > 12) return saida_({ erro: 'lote inválido' });
+      for (var i = 0; i < pedidos.length; i++) {
+        var mm = /^'?([^'!]+)'?!([A-Z]{1,3}\d*:[A-Z]{1,3}\d*)$/.exec(pedidos[i]);
+        if (!mm || abasL.indexOf(mm[1]) < 0) return saida_({ erro: 'aba ou intervalo não permitido' });
+      }
+      var chave = p.doc + '|' + p.ranges;
+      if (!p.fresco) {
+        var guardado = copiaLer_(chave);
+        if (guardado) return ContentService.createTextOutput('{"copia":true,"quando":' + guardado.quando + ',"values":' + guardado.texto + '}').setMimeType(ContentService.MimeType.JSON);
+      }
+      var planilha = SpreadsheetApp.openById(p.doc), respostas = [];
+      for (var k = 0; k < pedidos.length; k++) respostas.push(planilha.getRange(pedidos[k]).getDisplayValues());
+      var texto = JSON.stringify(respostas);
+      copiaGravar_(chave, texto);
+      return ContentService.createTextOutput('{"quando":' + Date.now() + ',"values":' + texto + '}').setMimeType(ContentService.MimeType.JSON);
+    } catch (erroL) {
+      return saida_({ erro: String(erroL) });
     }
   }
   var linhas = aba_().getDataRange().getValues();

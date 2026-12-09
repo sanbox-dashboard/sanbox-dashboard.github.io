@@ -698,7 +698,7 @@ function sugerir(){
   for(i=0;i<S.skus.length&&a.length<10;i++){s=S.skus[i];if(norm(s.sku).indexOf(q)===0)a.push(s)}
   for(i=0;i<S.skus.length&&a.length+b.length<10;i++){s=S.skus[i];if(a.indexOf(s)<0&&(s._n||(s._n=norm(s.sku+" "+s.nome+" "+s.marca))).indexOf(q)>=0)b.push(s)}
   a.concat(b).forEach(function(s){var bt=h("button",{type:"button"},h("b",{text:s.sku}),h("span",{text:s.nome||""}));bt.addEventListener("click",function(){selecionar(s)});box.appendChild(bt)});
-  if(!box.firstChild)box.appendChild(h("div",{class:"muted",style:"padding:10px 12px",text:S.vivo?"Nenhum produto encontrado.":"A planilha ainda não carregou; só o produto de exemplo está disponível."}));
+  if(!box.firstChild)box.appendChild(h("div",{class:"muted",style:"padding:10px 12px",text:S.vivo?"Nenhum produto encontrado.":"Os produtos ainda estão carregando. Aguarde o aviso \"Ao vivo\" no topo e busque de novo."}));
   box.hidden=false;
 }
 $("q").addEventListener("input",sugerir);
@@ -1074,9 +1074,11 @@ function msgErro(e){
 var NOMES={};NOMES[SID]="Planilha de Preços - SANBOX";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var carregando=false;
-async function carregar(refresh){
-  if(carregando)return;carregando=true;aviso("");
-  status("load","Conectando","Abrindo o conector Google Sheets…");
+// refresh: lê direto das planilhas (sem a cópia rápida). quieto: atualização em segundo plano, sem trocar o aviso do topo
+async function carregar(refresh,quieto){
+  if(carregando)return;carregando=true;if(!quieto)aviso("");
+  var st=function(a,b,c){if(!quieto)status(a,b,c)},copiaDe=null,depois=false;
+  st("load","Conectando","Abrindo o conector Google Sheets…");
   try{
     var mcp=null;try{mcp=window.claude&&window.claude.use?await window.claude.use("mcp"):null}catch(e){}
     var viaApi=!mcp&&!noClaude()&&!!(CFG.backend||CFG.sheetsKey);
@@ -1084,11 +1086,18 @@ async function carregar(refresh){
     if(!mcp&&!viaApi){status("warn","Exemplo","Leitura ao vivo indisponível aqui.");aviso("A leitura ao vivo da planilha não está disponível nesta visualização. Abra a página no claude.ai com o conector Google Sheets ativo. Por enquanto só o produto de exemplo (TI1412, valores de 08/12/2026) aparece.");return}
     var opt={cache:{staleTime:300000,gcTime:3600000}};if(refresh)opt.cache.refresh=true;
     var feitos=0,total=0;
+    // Fora do claude.ai: os pedidos feitos no mesmo instante vão juntos, um por planilha (abrir cada planilha é a parte lenta)
+    var memo={},fila={},timer=null,LOTE_API=6;
+    function gvLote(range,sid){var key=sid+"|"+range;if(memo[key])return memo[key];
+      var p=new Promise(function(ok,no){(fila[sid]=fila[sid]||[]).push({r:range,ok:ok,no:no});if(!timer)timer=setTimeout(despacha,25)});memo[key]=p;p.catch(function(){});return p}
+    function despacha(){timer=null;var f=fila;fila={};Object.keys(f).forEach(function(sid){var its=f[sid];for(var i=0;i<its.length;i+=LOTE_API)pede(sid,its.slice(i,i+LOTE_API))})}
+    async function pede(sid,its){var u=CFG.backend+(CFG.backend.indexOf("?")<0?"?":"&")+"a=lote&doc="+encodeURIComponent(sid)+"&ranges="+encodeURIComponent(its.map(function(x){return x.r}).join("|"))+(refresh?"&fresco=1":""),j;
+      try{j=await (await fetch(u)).json()}catch(e){await espera(1500);try{j=await (await fetch(u)).json()}catch(e2){its.forEach(function(x){x.no({code:"rede"})});return}}
+      if(!j||j.erro||!Array.isArray(j.values)){its.forEach(function(x){x.no({code:"api",sid:sid,message:(NOMES[sid]||"")+": "+((j&&j.erro)||"sem resposta")})});return}
+      if(j.copia&&j.quando&&(copiaDe==null||j.quando<copiaDe))copiaDe=j.quando;
+      its.forEach(function(x,i){x.ok(Array.isArray(j.values[i])?j.values[i]:[])})}
     async function gv(range,sid){
-      if(viaApi&&CFG.backend){var ub=CFG.backend+(CFG.backend.indexOf("?")<0?"?":"&")+"a=ler&doc="+encodeURIComponent(sid||SID)+"&range="+encodeURIComponent(range),rb,jb;
-        try{rb=await fetch(ub);jb=await rb.json()}catch(e){await espera(1500);try{rb=await fetch(ub);jb=await rb.json()}catch(e2){throw {code:"rede"}}}
-        if(!jb||jb.erro)throw {code:"api",sid:sid||SID,message:(NOMES[sid||SID]||"")+": "+((jb&&jb.erro)||"sem resposta")};
-        return Array.isArray(jb.values)?jb.values:[]}
+      if(viaApi&&CFG.backend)return gvLote(range,sid||SID);
       if(viaApi){var u="https://sheets.googleapis.com/v4/spreadsheets/"+(sid||SID)+"/values/"+encodeURIComponent(range)+"?key="+CFG.sheetsKey,rs;
         try{rs=await fetch(u)}catch(e){throw {code:"rede"}}
         if(!rs.ok){var tx="";try{tx=((await rs.json()).error||{}).message||""}catch(e){}throw {code:rs.status===403||rs.status===404?"sem_link":"api",sid:sid||SID,message:tx}}
@@ -1103,8 +1112,13 @@ async function carregar(refresh){
       try{var v=await gv(TAB[tab]+"!"+col(c0)+s+":"+col(c1)+e);
         for(var i=0;i<v.length;i++){var row=grid[s-LINHA0+i]||(grid[s-LINHA0+i]=[]),src=v[i]||[];for(var j=0;j<src.length;j++)row[c0+j]=src[j]}}
       catch(err){if(err&&err.code==="response_too_large"&&e>s){var m=Math.floor((s+e)/2);total++;await faixa(tab,c0,c1,s,m,grid);await faixa(tab,c0,c1,m+1,e,grid);return}throw err}
-      feitos++;status("load","Lendo planilha",feitos+" de "+total+" blocos");
+      feitos++;st("load","Lendo planilha",feitos+" de "+total+" blocos");
     }
+    if(viaApi&&CFG.backend){st("load","Lendo planilhas","Buscando os produtos, leva alguns segundos…");
+      // dispara já tudo o que não depende da lista de SKUs; as leituras abaixo reaproveitam estes pedidos
+      [[TAB.pv+"!B"+LINHA0+":B"],[TAB.me+"!B"+LINHA0+":B"],[TAB.cm+"!A3:I21"],[TAB.cm+"!A24:B28"],
+       ["tinyerp_produtos!H2:H",KD.sid],["tinyerp_produtos!C2:C",KD.sid],["tinyerp_produtos!Y2:AA",KD.sid],["tinyerp_produtos!AF2:AF",KD.sid],["tinyerp_produtos!AM2:AM",KD.sid],["tinyerp_estoque_produto!B2:D",KD.sid],
+       [PC.aba+"!A2:A",PC.sid],[PC.aba+"!J2:J",PC.sid],[PC.aba+"!O2:O",PC.sid],[PC.aba+"!V2:W",PC.sid],[VB.aba+"!A2:O",VB.sid]].concat(NEG.map(function(g){return [g.aba+"!A2:"+g.ult,g.sid]})).forEach(function(a){gv(a[0],a[1]).catch(function(){})})}
     var skuPv=await gv(TAB.pv+"!B"+LINHA0+":B"),skuMe=await gv(TAB.me+"!B"+LINHA0+":B");
     if(!skuPv.length)throw {code:"formato"};
     var g={pv:[],me:[]},n={pv:skuPv.length,me:skuMe.length},tarefas=[];
@@ -1112,7 +1126,7 @@ async function carregar(refresh){
     total=tarefas.length;
     var falha=null,idx=0;
     async function operario(){while(idx<tarefas.length&&!falha){var t=tarefas[idx++];try{await t()}catch(e){falha=e}}}
-    await Promise.all([operario(),operario(),operario()]);
+    var ops=[];for(var oi=0;oi<(viaApi&&CFG.backend?tarefas.length:3);oi++)ops.push(operario());await Promise.all(ops);
     if(falha)throw falha;
     try{S.par=await gv(TAB.cm+"!A3:I21");S.imp=await gv(TAB.cm+"!A24:B28")}catch(e){S.par=null}
 
@@ -1139,9 +1153,10 @@ async function carregar(refresh){
       S.kdInfo={n:nKd,novos:nNovo,precos:nPreco}}
     catch(e){S.kdInfo={erro:true};falhas.push("o cadastro de produtos do Kondado (SKUs novos, preço de compra e categoria)")}
     try{var eL=await gv("tinyerp_estoque_produto!B2:D",KD.sid),est={};eL.forEach(function(r){var sku=String((r&&r[0])||"").trim();if(sku&&!est[sku]){var sd=numK(r[1]),rs=numK(r[2]);est[sku]={saldo:nz(sd),res:nz(rs)}}});S.est=est}catch(e){S.est={}}
+    if(quieto){while(digitando())await espera(1000)}
     S.skus=skus;S.porSku=por;S.vivo=true;
-    S.sel=por[S.sel.sku]||skus[0];S.sim={};
-    status("ok","Ao vivo",skus.length+" produtos"+(S.kdInfo&&S.kdInfo.novos?" ("+S.kdInfo.novos+" só no Kondado)":"")+" · lido às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+    S.sel=por[S.sel.sku]||skus[0];if(!quieto)S.sim={};
+    status("ok","Ao vivo",skus.length+" produtos"+(S.kdInfo&&S.kdInfo.novos?" ("+S.kdInfo.novos+" só no Kondado)":"")+(copiaDe&&Date.now()-copiaDe>120000?" · dados das "+new Date(copiaDe).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+", atualizando em segundo plano…":" · lido às "+new Date(copiaDe||Date.now()).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));
     preencheFiltros();rCalc();rTab();rPar();
     historico();
     // fretes da planilha de peso cúbico (se falhar, segue o frete da planilha de preços)
@@ -1173,11 +1188,13 @@ async function carregar(refresh){
       }catch(e){S.negInfo[g.ch]={erro:true};falhas.push("a comissão negociada de "+g.nome)}
     }
     S.negCat=negCat;
-    if(falhas.length)aviso("Não foi possível ler agora: "+falhas.join("; ")+"."+(viaApi?" Fora do claude.ai, cada planilha precisa estar compartilhada como \"qualquer pessoa com o link: leitor\".":"")+" Nesses pontos o sistema está usando o que vem da planilha de preços. Confira se você tem acesso às planilhas e clique em Atualizar da planilha.");
+    if(falhas.length)aviso("Não foi possível ler agora: "+falhas.join("; ")+"."+(viaApi&&!CFG.backend?" Fora do claude.ai, cada planilha precisa estar compartilhada como \"qualquer pessoa com o link: leitor\".":"")+" Nesses pontos o sistema está usando o que vem da planilha de preços. Confira se você tem acesso às planilhas e clique em Atualizar da planilha.");
     rCalc();rPar();if((location.hash||"")==="#tabela")rTab();if((location.hash||"")==="#acoes")rAcoes();
+    if(!refresh&&copiaDe&&Date.now()-copiaDe>120000)depois=true;
   }catch(e){
-    status("bad","Sem leitura",S.vivo?"Mantendo a última leitura.":"Mostrando o produto de exemplo.");aviso(msgErro(e),true);
-  }finally{carregando=false}
+    if(quieto&&S.vivo)$("stTxt").textContent=$("stTxt").textContent.replace(/, atualizando em segundo plano…$/,", a atualização falhou; clique em Atualizar da planilha");
+    else{status("bad","Sem leitura",S.vivo?"Mantendo a última leitura.":"Mostrando o produto de exemplo.");aviso(msgErro(e),true)}
+  }finally{carregando=false;if(depois)setTimeout(function(){carregar(true,true)},300)}
 }
 $("btAtualizar").addEventListener("click",function(){carregar(true)});
 
