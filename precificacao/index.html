@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precificação Sanbox</title>
+<meta name="claude:search" content="Sistema de precificação por canal de marketplace. Busca um SKU e mostra preço padrão, preço mínimo, preço praticado e margem de contribuição em Mercado Livre, Casas Bahia, Magalu, Shopee e Amazon, com simulador de preço e margem alvo. Aplica a comissão negociada vigente por período em Casas Bahia e Amazon, uma linha por anúncio, e guarda ações promocionais com preço e período por SKU. Tem tabela completa por marca e canal e histórico de alterações. Lê a planilha ao vivo pelo Google Sheets. Laranja e grafite, tema claro e escuro. Calculadora de preços, pricing, markup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: ferramenta operacional no padrão do painel Sanbox Logística — cabeçalho grafite com módulos, tabelas em caixas, laranja como destaque. */
+:root{--bg:#F4F4F4;--surface:#FFFFFF;--surface-2:#EDEDED;--line:#DEDEDE;--line-strong:#BDBDBD;--ink:#313131;--muted:#6B6B6B;--accent:#FF7123;--accent-ink:#231A14;--accent-soft:#FFE6D8;--accent-text:#B5470A;--head:#313131;--head-fg:#FFFFFF;--head-muted:#C9C9C9;--good:#1D7549;--good-soft:#DCEFE4;--warn:#9A5A00;--warn-soft:#F6E8D1;--bad:#B42318;--bad-soft:#F8DEDB;--neutral-soft:#E8E8E8;--display:"Hind",system-ui,-apple-system,"Segoe UI",sans-serif;--body:"Hind",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Hind",system-ui,-apple-system,"Segoe UI",sans-serif;--r:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#161616;--surface:#1F1F1F;--surface-2:#2A2A2A;--line:#343434;--line-strong:#4D4D4D;--ink:#ECECEC;--muted:#A3A3A3;--accent:#FF8A47;--accent-ink:#1C130D;--accent-soft:#3A2417;--accent-text:#FF9A5E;--head:#0E0E0E;--head-fg:#FFFFFF;--head-muted:#A8A8A8;--good:#5CC28D;--good-soft:#143425;--warn:#E2A54C;--warn-soft:#3A2B13;--bad:#F08B81;--bad-soft:#3D1C19;--neutral-soft:#2C2C2C}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#161616;--surface:#1F1F1F;--surface-2:#2A2A2A;--line:#343434;--line-strong:#4D4D4D;--ink:#ECECEC;--muted:#A3A3A3;--accent:#FF8A47;--accent-ink:#1C130D;--accent-soft:#3A2417;--accent-text:#FF9A5E;--head:#0E0E0E;--head-fg:#FFFFFF;--head-muted:#A8A8A8;--good:#5CC28D;--good-soft:#143425;--warn:#E2A54C;--warn-soft:#3A2B13;--bad:#F08B81;--bad-soft:#3D1C19;--neutral-soft:#2C2C2C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.45 var(--body);font-variant-numeric:tabular-nums}
+a{color:var(--accent-text)}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:1px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.muted{color:var(--muted)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.shell{max-width:1500px;margin:0 auto;padding:20px 16px 0;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;justify-content:space-between;background:var(--head);color:var(--head-fg);border-radius:12px;padding:12px 16px;border-bottom:3px solid var(--accent)}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--accent);color:#231A14;font:700 18px var(--display)}
+.top h1{font-size:22px;font-weight:700;letter-spacing:.01em}
+.brand .tag{font-size:12.5px;color:var(--head-muted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{font:600 14px var(--body);padding:6px 12px;border-radius:var(--r);text-decoration:none;color:var(--head-muted);white-space:nowrap}
+.tabs a:not([aria-current="page"]):hover{color:var(--head-fg);background:rgba(255,255,255,.08)}
+.tabs a[aria-current="page"]{color:var(--accent-ink);background:var(--accent)}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 11.5px var(--body);padding:3px 10px;border-radius:999px;background:var(--neutral-soft);color:var(--ink);white-space:nowrap}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.chip.ok{background:var(--good-soft);color:var(--good)}.chip.ok::before{background:var(--good)}
+.chip.load{background:var(--accent-soft);color:var(--accent-text)}.chip.load::before{background:var(--accent);animation:pulse 1s infinite alternate}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.warn::before{background:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.bad::before{background:var(--bad)}
+@keyframes pulse{to{opacity:.25}}
+.btn{font:600 13px var(--body);border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:var(--r);padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent-text)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.pri:hover{color:var(--accent-ink);filter:brightness(1.05)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.aviso{padding:10px 12px;border:1px solid var(--line);background:var(--warn-soft);border-radius:var(--r);font-size:14px}
+.aviso.bad{background:var(--bad-soft)}
+main{padding:16px 16px 64px;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card.wrap{padding:0;border-radius:var(--r)}
+.card.wrap>h2,.card.wrap>p,.card.wrap>div{margin-left:14px;margin-right:14px}
+.card.wrap>h2{margin-top:12px}.card.wrap>div:last-child{margin-bottom:12px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:auto;max-width:none;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+/* títulos quebram em até duas linhas para a coluna ficar do tamanho do conteúdo */
+th{font:600 11.5px/1.25 var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;vertical-align:bottom;background:var(--surface-2)}
+.card.wrap table{min-width:100%}
+
+th.num{text-align:right}
+tbody tr:last-child td{border-bottom:0}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+.field label{font-weight:600}
+.field input,.field select{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r);padding:7px 9px;font-size:14.5px;color:var(--ink);min-width:0}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font:600 11.5px var(--body);white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.neutral{background:var(--neutral-soft);color:var(--ink)}
+</style>
+<div class="shell">
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">S</span><h1>Sanbox Precificação</h1><span class="tag">preço por canal, comissões e ações</span></div>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#calculadora" data-v="calculadora">Calculadora por SKU</a>
+    <a href="#tabela" data-v="tabela">Tabela completa</a>
+    <a href="#acoes" data-v="acoes">Ações promocionais</a>
+    <a href="#historico" data-v="historico">Histórico de preços</a>
+    <a href="#parametros" data-v="parametros">Comissões e parâmetros</a>
+  </nav>
+</header>
+<div class="status">
+  <span id="st" class="chip">Exemplo</span>
+  <span id="stTxt" class="muted">Mostrando 1 produto de exemplo até a planilha carregar.</span>
+  <span class="muted" id="stSync">Alterações são gravadas automaticamente e aparecem para todos em até 20 segundos.</span>
+  <button id="btAtualizar" class="btn" type="button">Atualizar da planilha</button>
+  <input id="quem" type="text" placeholder="Seu nome (aparece no histórico)" aria-label="Seu nome, para o histórico" style="font:inherit;font-size:13px;border:1px solid var(--line-strong);border-radius:8px;padding:6px 9px;background:var(--surface);color:var(--ink);width:230px">
+</div>
+<div id="aviso" class="aviso" hidden></div>
+</div>
+
+<main>
+
+<style>
+.busca{position:relative;flex:1 1 320px;max-width:560px}
+.sug{position:absolute;z-index:5;left:0;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:320px;overflow:auto}
+.sug button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.sug button:hover,.sug button:focus{background:var(--accent-soft)}
+.sug b{font-weight:600;flex:none}
+.prod{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+.prod h2{font-size:18px;font-weight:700;max-width:60ch}
+.kv{display:flex;flex-wrap:wrap;gap:10px 26px}
+.kv div{display:flex;flex-direction:column}
+.kv span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.kv strong{font-weight:700;font-size:17px}
+.pix input{width:62px;text-align:right;border:1px solid var(--line-strong);border-radius:6px;padding:4px 6px;background:var(--surface);color:var(--ink)}
+.pix input.edt{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+.sim input{width:108px;text-align:right;border:1px solid var(--line-strong);border-radius:6px;padding:5px 8px;background:var(--bg)}
+td.simcol,th.simcol{background:var(--accent-soft)}
+th.simcol{color:var(--accent-text);background:var(--accent-soft)}
+.canal{font-weight:600;white-space:nowrap}
+.nota{font-size:13px;color:var(--muted);max-width:95ch;margin:0}
+.sub{display:block;font-size:12px;color:var(--muted);font-weight:400;font-family:var(--body)}
+tr.det td{background:var(--bg);font-size:13px;padding:6px 10px 8px 22px}
+tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2px 0}
+.mini{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:1px 8px;font-size:12px;cursor:pointer}
+.mini:hover{border-color:var(--accent);color:var(--accent-text)}
+.ed{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.ed label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);font-weight:600}
+#tPar input.edt{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+#tPar td{padding:4px 6px}
+#tImp input.edt{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+#tPar td{white-space:nowrap}
+.ed input,#tPar input,#tImp input{width:78px;text-align:right;border:1px solid var(--line-strong);border-radius:6px;padding:4px 8px;background:var(--surface);color:var(--ink)}
+</style>
+<section id="v-calculadora" class="view">
+  <div class="card filters">
+    <div class="field busca">
+      <label for="q">Buscar produto por SKU ou nome</label>
+      <input id="q" type="search" autocomplete="off" placeholder="Ex.: TI1412 ou monitor">
+      <div id="sug" class="sug" hidden></div>
+    </div>
+    <div class="field">
+      <label for="alvo">Margem alvo (%)</label>
+      <input id="alvo" type="text" inputmode="decimal" placeholder="14" style="width:110px">
+    </div>
+    <div class="field">
+      <label for="ref">Data de referência</label>
+      <input id="ref" type="date">
+    </div>
+    <div class="field">
+      <label for="cCanal">Canal</label>
+      <select id="cCanal"></select>
+    </div>
+    <button id="btAlvo" class="btn pri" type="button">Calcular preço para a margem alvo</button>
+    <button id="btReset" class="btn" type="button">Voltar ao preço da planilha</button>
+  </div>
+  <div class="card">
+    <div class="prod">
+      <div>
+        <div class="muted" id="pSku" style="font-family:var(--mono)"></div>
+        <h2 id="pNome"></h2>
+        <div class="muted" id="pMarca"></div>
+      </div>
+      <div class="kv" id="pKv"></div>
+    </div>
+  </div>
+  <div class="card wrap">
+    <table id="tCalc">
+      <thead><tr>
+        <th>Canal</th><th class="num">Comissão</th><th class="num">Frete</th><th class="num">Verba</th>
+        <th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num">Preço praticado</th><th class="num">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem atual</th>
+        <th class="num simcol">Alterar preço</th><th class="num simcol">Rebate, comissão ou verba</th><th class="num simcol">Acréscimo de frete</th><th class="simcol">Situação</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="nota" id="calcMsg"></p>
+  <div class="card wrap">
+    <h2 style="font-size:16px;margin-bottom:8px">Promoções ativas e passadas por canal</h2>
+    <table id="tPromo"><thead><tr><th>Canal</th><th>Anúncio</th><th>Tipo</th><th>Promoção</th><th>Início</th><th>Fim</th><th class="num">Preço ou comissão</th><th>Situação na data</th></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<style>
+#tTab td.nome{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tTab tbody tr{cursor:pointer}
+#tTab tbody tr:hover{background:var(--accent-soft)}
+.rodape{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;font-size:13px}
+</style>
+<section id="v-tabela" class="view" hidden>
+  <div class="card filters">
+    <div class="field"><label for="fMarca">Marca</label><select id="fMarca"></select></div>
+    <div class="field"><label for="fCanal">Canal</label><select id="fCanal"></select></div>
+    <div class="field"><label for="fMet">Mostrar (com todos os canais)</label>
+      <select id="fMet"><option value="prat">Preço praticado</option><option value="final">Preço à vista</option><option value="padrao">Preço padrão</option><option value="min">Preço mínimo</option><option value="margem">Margem atual</option></select></div>
+    <div class="field" style="flex:1 1 220px"><label for="fQ">Filtrar por SKU ou nome</label><input id="fQ" type="search" autocomplete="off"></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:8px"><input id="fAcao" type="checkbox"> Só com ação ativa</label>
+    <label style="display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:8px"><input id="fNovo" type="checkbox"> Só novos (sem linha na planilha de preços)</label>
+    <button id="btCopiar" class="btn" type="button">Copiar tabela filtrada</button>
+  </div>
+  <div class="card wrap"><table id="tTab"><thead></thead><tbody></tbody></table></div>
+  <div class="rodape"><span id="tabInfo" class="muted"></span><button id="btMais" class="btn" type="button" hidden>Mostrar mais 200</button></div>
+</section>
+
+<section id="v-acoes" class="view" hidden>
+  <form id="fNova" class="card filters" autocomplete="off">
+    <div class="field"><label for="aSku">SKU ou anúncio</label><input id="aSku" type="text" style="width:130px" required></div>
+    <div class="field"><label for="aCanal">Canal</label><select id="aCanal" required></select></div>
+    <div class="field" style="flex:1 1 180px"><label for="aNome">Nome da ação</label><input id="aNome" type="text" placeholder="Ex.: 12.12, Oferta Relâmpago" required></div>
+    <div class="field"><label for="aPreco">Preço da ação</label><input id="aPreco" type="text" inputmode="decimal" style="width:120px" required></div>
+    <div class="field"><label for="aIni">Início</label><input id="aIni" type="date" required></div>
+    <div class="field"><label for="aFim">Fim</label><input id="aFim" type="date" required></div>
+    <div class="field" style="flex:1 1 180px"><label for="aObs">Observação</label><input id="aObs" type="text"></div>
+    <button id="btGravar" class="btn pri" type="submit">Gravar ação</button>
+  </form>
+  <p class="nota" id="aPrev">Preencha SKU, canal e preço para ver a margem da ação antes de gravar. Margem abaixo da mínima é gravada com aviso.</p>
+  <div class="card filters">
+    <div class="field"><label for="lCanal">Canal</label><select id="lCanal"></select></div>
+    <div class="field"><label for="lSit">Situação</label><select id="lSit"><option value="vivas">Ativas e futuras</option><option value="Ativa">Ativas</option><option value="Futura">Futuras</option><option value="Encerrada">Encerradas</option><option value="Excluída">Excluídas</option><option value="">Todas</option></select></div>
+    <div class="field" style="flex:1 1 220px"><label for="lQ">Filtrar por SKU, produto ou ação</label><input id="lQ" type="search" autocomplete="off"></div>
+  </div>
+  <div class="card wrap">
+    <table id="tAcoes">
+      <thead><tr><th>Ação</th><th>SKU</th><th>Produto</th><th>Canal</th><th>Período</th><th class="num">Preço</th><th class="num">Comissão</th><th class="num">Margem</th><th>Situação</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="v-historico" class="view" hidden>
+  <div class="card filters">
+    <div class="field"><label for="hMarca">Marca</label><select id="hMarca"></select></div>
+    <div class="field"><label for="hCanal">Canal</label><select id="hCanal"></select></div>
+    <div class="field" style="flex:1 1 220px"><label for="hQ">Filtrar por SKU ou nome</label><input id="hQ" type="search" autocomplete="off"></div>
+  </div>
+  <p class="nota" id="hNota">A planilha não guarda preços antigos. O histórico é montado aqui: a cada abertura o sistema compara o preço praticado de cada SKU e canal com a última leitura e registra o que mudou.</p>
+  <div class="card wrap">
+    <table id="tHist">
+      <thead><tr><th>Quando</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Canal</th><th>O que mudou</th><th class="num">De</th><th class="num">Para</th><th class="num">Variação</th><th>Quem</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="v-parametros" class="view" hidden>
+  <form id="parTrava" class="card filters" autocomplete="off">
+    <div class="field"><label for="parSenha">Senha da aba Comissões e parâmetros</label><input id="parSenha" type="password" inputmode="numeric" autocomplete="off" style="width:200px"></div>
+    <button class="btn pri" type="submit">Entrar</button>
+    <span id="parMsg" class="muted" style="font-size:13px;padding-bottom:8px"></span>
+  </form>
+  <div id="parConteudo" hidden style="display:flex;flex-direction:column;gap:16px">
+  <p class="nota">Ordem que o sistema segue para comissão e PIX/boleto compartilhado de cada anúncio: ajuste feito no SKU, depois negociação vigente na data, depois o que foi editado nesta tabela, e por último a planilha de preços.</p>
+  <div class="card wrap">
+    <h2 style="font-size:16px;margin-bottom:4px">Comissões e parâmetros por canal</h2>
+    <p class="nota" style="margin-bottom:10px">Os valores vêm da aba Comissões da planilha e podem ser editados aqui. Só o que você alterar passa a valer no lugar da planilha, para todos os SKUs do canal; as células alteradas ficam destacadas. Cada alteração é gravada sozinha ao sair do campo e aparece para os outros usuários em até 20 segundos. Comissão total é calculada. PIX/boleto em branco segue o que está em cada SKU. A edição fica gravada no sistema e não altera a planilha.</p>
+    <table id="tPar"><thead></thead><tbody></tbody></table>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="btPar" class="btn pri" type="button">Salvar alterações</button><button id="btParReset" class="btn" type="button">Voltar tudo para a planilha</button><span id="cfgMsg" class="muted" style="font-size:13px"></span></div>
+  </div>
+  <div class="card wrap">
+    <h2 style="font-size:16px;margin-bottom:8px">SKUs com ajuste próprio</h2>
+    <table id="tAj"><thead><tr><th>SKU ou anúncio</th><th>Produto</th><th>Canal</th><th class="num">Comissão</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Frete</th><th class="num">Acréscimo de frete</th><th></th></tr></thead><tbody></tbody></table>
+  </div>
+  <div class="card wrap">
+    <h2 style="font-size:16px;margin-bottom:4px">Categoria do Mercado Livre por marca</h2>
+    <p class="nota" style="margin-bottom:10px">A comissão do Meli segue a categoria do produto (Premium / Clássico; no ME1 com os 15% de desconto). O sistema identifica a categoria nesta ordem: definida no SKU (na calculadora), coluna Categoria da planilha de peso cúbico, categoria das planilhas de negociação, e marca definida aqui. Sem categoria, vale a comissão da planilha de preços. Tabela de comissões por categoria: <a href="https://www.koncili.com/blog/categorias-do-mercado-livre/">Koncili</a>.</p>
+    <table id="tCatM"><thead><tr><th>Marca</th><th>Categoria no Meli</th><th class="num">SKUs da marca</th><th class="num">Já com categoria</th></tr></thead><tbody></tbody></table>
+  </div>
+  <div class="card wrap"><table id="tFontes"><thead><tr><th>Comissão negociada por período</th><th>Planilha</th><th class="num">Linhas lidas</th><th class="num">Anúncios com negociação vigente hoje</th></tr></thead><tbody></tbody></table></div>
+  <div class="card wrap">
+    <h2 style="font-size:16px;margin-bottom:4px">Impostos e parâmetros</h2>
+    <p class="nota" style="margin-bottom:10px">Vêm da aba Comissões e podem ser editados aqui, em %. DIFAL, PIS/Cofins e ICMS (Compete) entram em todos os cálculos; PIS/Cofins também define o crédito que reduz o custo. ICMS Importado e Simples Nacional RDL não são usados nas fórmulas dos canais do sistema.</p>
+    <table id="tImp"><thead><tr><th>Imposto / parâmetro</th><th class="num">Valor</th></tr></thead><tbody></tbody></table>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="btImp" class="btn pri" type="button">Salvar alterações</button><span id="impMsg" class="muted" style="font-size:13px"></span></div>
+  </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+var SID="1Rnd_ls19XaPbZSqlnSChHApkX1jxiNvN7Cx3VHFeTfY";
+var TAB={pv:"'Preços de Vendas'",me:"'Meli ME1'",cm:"'Comissões'"};
+var BLOCOS={pv:[[0,41],[42,99],[118,171],[220,245]],me:[[42,103]]};
+var LINHA0=5, LOTE=1000;
+// Fora do claude.ai (por exemplo no GitHub Pages) o sistema precisa de duas configurações, preenchidas pelo dono:
+// backend = endereço /exec do Apps Script (arquivo apps-script/Code.gs), que lê as planilhas e guarda as alterações;
+// sheetsKey = alternativa só de leitura pela API do Google Sheets (exige planilhas compartilhadas por link). Sem backend, grava só neste navegador.
+var CFG={sheetsKey:"",backend:"https://script.google.com/macros/s/AKfycbzHTvmEAmbKqYummFWDLJLq5kU48OyrWsVQT2rIz3PDf7fFdz7PFMqA3pBSTks7GuI2/exec"};
+var CAMPOS=["com","bm","bs","fr","ac","pp","rb","vb"]; // tudo o que pode ser gravado por SKU e canal
+var ROT={pp:"Preço praticado",rb:"Rebate",vb:"Verba",com:"Comissão do SKU",bm:"PIX/boleto canal",bs:"PIX/boleto Sanbox",fr:"Frete",ac:"Acréscimo de frete"};
+var EHPCT={rb:1,com:1,bm:1,bs:1};
+// Kondado (cadastro do Tiny): produtos novos, preço de compra (coluna AF "preco"), categoria e estoque
+var KD={sid:"1d4ORz_TloSJPBq8LZMrbD7YoPZSUFONExKg1heEBFrU",titulo:"KONDADO - Google Sheets"};
+var CATKD={"eletrodomesticos":"Eletrodomésticos","ar e ventilacao":"Eletrodomésticos","eletronicos, audio e video":"Eletrônicos, Áudio e Vídeo","casa moveis e decoracao":"Casa, Móveis e Decoração","casa, moveis e decoracao":"Casa, Móveis e Decoração","informatica":"Informática","celulares e telefones":"Informática","instrumento musicais":"Instrumentos Musicais","instrumentos musicais":"Instrumentos Musicais","esporte, lazer e saude":"Esportes e Fitness","calcados, roupas e bolsas":"Calçados, Roupas e Bolsas","refrigerador industrial":"Indústria e Comércio","industria e comercio":"Indústria e Comércio","automotivo":"Acessórios para Veículos","beleza e cuidado pessoal":"Beleza e Cuidado Pessoal"};
+function catKondado(t){return CATKD[norm(String(t||"").split(">>")[0]).trim()]||null}
+function numK(v){var t=String(v==null?"":v).trim();if(/^-?\d+(\.\d+)?$/.test(t))return Number(t);return num(t)}
+// Planilha de peso cúbico: fretes por SKU (mesmas colunas que a planilha de preços já consulta)
+var PC={sid:"1sVXUbmE0vAPzSqfFEBoftqWEKT0oD2fOoxz9NHZQ-gI",aba:"'Todos os Produtos'",titulo:"Peso cubico Com Formula 2.0"};
+var PCMAP={mlp:"ml",mlc:"ml",cb:"cb",amz:"amz"}; // ML = coluna J, Casas Bahia = coluna W, Amazon = coluna O
+// Comissão do Mercado Livre por categoria: [Clássico, Premium]. Fonte: tabela da Koncili (médias praticadas)
+var CAT={"Acessórios para Veículos":[.12,.17],"Agro":[.115,.165],"Alimentos e Bebidas":[.14,.19],"Antiguidades e coleções":[.115,.165],"Arte, Papelaria e Armarinho":[.115,.165],"Bebês":[.14,.19],"Beleza e Cuidado Pessoal":[.14,.19],"Brinquedos e Hobbies":[.115,.165],"Calçados, Roupas e Bolsas":[.14,.19],"Câmeras e acessórios":[.11,.16],"Casa, Móveis e Decoração":[.115,.165],"Construção":[.115,.165],"Eletrodomésticos":[.11,.16],"Eletrônicos, Áudio e Vídeo":[.13,.18],"Esportes e Fitness":[.14,.19],"Festas e Lembrancinhas":[.115,.165],"Games":[.13,.18],"Informática":[.11,.16],"Indústria e Comércio":[.12,.17],"Ingressos":[.115,.165],"Instrumentos Musicais":[.115,.165],"Joias e Relógios":[.125,.175],"Livros, Revistas e Comics":[.12,.17],"Música, Filmes e Seriados":[.12,.17],"Pet Shop":[.125,.175],"Saúde":[.12,.17]};
+function catNeg(t){t=norm(t);if(t==="edom"||t.indexOf("eletrodom")===0||t.indexOf("eletroport")===0)return "Eletrodomésticos";if(t.indexOf("audio")===0)return "Eletrônicos, Áudio e Vídeo";return null}
+// Planilhas de negociação: uma linha por SKU e período na aba Histórico. Para outro canal, acrescente uma entrada aqui.
+var NEG=[
+ {ch:"cb",nome:"Casas Bahia",titulo:"Montagem Negociações Via Varejo",sid:"1q4DQm2Z0hJGr_FcA5Z7tuMdwkHQUjXUNftH0LyNy5hA",aba:"'Histórico'",ult:"N",m:{em:0,cat:1,sku:2,com:5,ini:6,fim:7,pm:8,ps:9,ev:10,preco:11,pix:12,obs:13}},
+ {ch:"amz",nome:"Amazon",titulo:"Comissões Negociadas Amazon",sid:"1Yyrf-Si0KBe5vNJ0w0NuecEinODww74QulpZ6d4q9ZE",aba:"'Histórico'",ult:"L",m:{ini:0,fim:1,sku:2,cat:5,com:7,ev:8,obs:11}}
+];
+// Ordem dos canais: Mercado Livre, Casas Bahia, Magalu, Shopee, Amazon
+var CH=[
+ {id:"mlp",nome:"ML Premium",tab:"pv",kind:"ml",c:{verba:42,com:44,frete:45,ads:47,alvo:51,alvoMin:52,padrao:57,min:58,margem:61,prat:62,final:65,reb:54,bm:69,bs:70}},
+ {id:"mlc",nome:"ML Clássico",tab:"pv",kind:"ml",c:{verba:71,com:73,frete:74,ads:76,alvo:80,alvoMin:81,padrao:86,min:87,margem:90,prat:91,final:94,reb:83,bm:98,bs:99}},
+ {id:"me1p",nome:"ML ME1 Premium",tab:"me",kind:"ml",c:{verba:42,com:45,frete:46,ads:48,alvo:52,alvoMin:53,padrao:58,min:59,margem:62,prat:63,final:66,reb:55,acr:70,bm:71,bs:72}},
+ {id:"me1c",nome:"ML ME1 Clássico",tab:"me",kind:"ml",c:{verba:73,com:76,frete:77,ads:79,alvo:83,alvoMin:84,padrao:89,min:90,margem:93,prat:94,final:97,reb:86,acr:101,bm:102,bs:103}},
+ {id:"cb",nome:"Casas Bahia",tab:"pv",kind:"bol",c:{verba:118,com:120,frete:121,ads:125,alvo:129,alvoMin:130,padrao:133,min:134,prat:135,bol:137,margem:139,bm:140,bs:141,final:142,acr:143}},
+ {id:"mgl",nome:"Magalu",tab:"pv",kind:"mgl",c:{verba:11,com:12,frete:14,q:16,ads:17,alvo:25,alvoMin:26,padrao:30,min:31,prat:32,ai:34,margem:35,final:38,acr:39,ao:40,reb:36,bm:40,bs:41}},
+ {id:"shp",nome:"Shopee",tab:"pv",kind:"bol",c:{verba:220,com:222,frete:223,ads:227,alvo:231,alvoMin:232,padrao:235,min:236,prat:237,bol:239,margem:241,bm:242,bs:243,final:244,acr:245}},
+ {id:"amz",nome:"Amazon",tab:"pv",kind:"bol",c:{verba:145,com:147,frete:148,ads:152,alvo:156,alvoMin:157,padrao:160,min:161,prat:162,bol:164,margem:166,bm:167,bs:168,final:169,acr:170}}
+];
+
+/* ---------- funções puras ---------- */
+function num(v){
+  if(v==null) return null; if(typeof v==="number") return isFinite(v)?v:null;
+  var s=String(v).trim(); if(!s||s.charAt(0)==="#") return null;
+  var pct=s.indexOf("%")>=0;
+  s=s.replace(/R\$/g,"").replace(/%/g,"").replace(/\s/g,"");
+  if(s==="-"||s==="") return 0;
+  s=s.replace(/\./g,"").replace(",",".");
+  var n=Number(s); if(!isFinite(n)) return null;
+  return pct?n/100:n;
+}
+function nz(v){return v==null?0:v}
+function margemC(k,s,c,P){
+  if(!c||!(P>0)||s.G==null) return null;
+  var v=nz(c.verba),fr=nz(c.frete),com=nz(c.com),ads=nz(c.ads),I=nz(s.I),J=nz(s.J),K=nz(s.K);
+  if(k.kind==="ml") return (P-s.G*(1-v)-fr-(ads+com+I+J)*P)/P+nz(c.acr)/P;
+  if(k.kind==="bol"){var Pp=P*(1-nz(c.bol)); if(!(Pp>0)) return null; return (Pp-s.G*(1-v)-fr-(I+J+com+ads)*Pp)/Pp+nz(c.acr)/P;}
+  return 1-(nz(c.q)+com+I+J+K+fr/P+ads+nz(c.ao)*com)-s.G/P+nz(c.acr)/P-nz(c.ai)+v;
+}
+function precoParaC(k,s,c,m){
+  if(!c||s.G==null) return null;
+  var v=nz(c.verba),fr=nz(c.frete),com=nz(c.com),ads=nz(c.ads),I=nz(s.I),J=nz(s.J),K=nz(s.K),d,p;
+  if(k.kind==="ml"){d=1-(ads+com+I+J)-m; p=(s.G*(1-v)+fr-nz(c.acr))/d;}
+  else if(k.kind==="bol"){d=1-(I+J+com+ads)-m; p=((s.G*(1-v)+fr)/(1-nz(c.bol))-nz(c.acr))/d;}
+  else{d=1-(nz(c.q)+com+I+J+K+ads+nz(c.ao)*com)-nz(c.ai)+v-m; p=(s.G+fr-nz(c.acr))/d;}
+  return (d>0&&p>0&&isFinite(p))?p:null;
+}
+// Preço padrão e mínimo refeitos com outros parâmetros (mesmas fórmulas de markup da planilha em cada canal)
+function recalc(k,s,c,alvo,alvoMin){
+  if(alvo==null)alvo=c.alvo;if(alvoMin==null)alvoMin=c.alvoMin;
+  if(alvo==null||alvoMin==null||s.G==null) return null;
+  var I=nz(s.I),J=nz(s.J),K=nz(s.K),com=nz(c.com),ads=nz(c.ads),F=s.F==null?s.G:s.F,liq=s.G-F*nz(c.verba),dp,dm,mk,mkm,fr;
+  if(k.kind==="bol"){var r=I+J+K+com+ads,b=nz(c.bol);dp=100-((k.id==="cb"?r+b:r)*100+alvo);dm=100-((r+b)*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
+    return {padrao:mk*s.G+fr-nz(c.acr),min:mkm*liq+fr-nz(c.acr)};}
+  if(k.kind==="ml"){var r2=I+J+K+com;dp=100-(r2*100+alvo);dm=100-(r2*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
+    return {padrao:(mk*liq+fr)*(1+ads),min:(mkm*liq+fr)*(1+ads)-nz(c.acr)};}
+  var w=I+J+K+com+nz(c.q)+ads;dp=100-(w*100+alvo);dm=100-((w+nz(c.ai))*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
+  return {padrao:mk*s.G+fr+5,min:mkm*liq+fr+5-nz(c.acr)};
+}
+function base(x){x=String(x);while(/-[A-Za-z]+$/.test(x))x=x.replace(/-[A-Za-z]+$/,"");return x}
+function dmy(x){var m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(x||""));if(!m)return null;function z(n){return (n.length<2?"0":"")+n}
+  return {d:m[3]+"-"+z(m[2])+"-"+z(m[1]),t:m[4]?z(m[4])+":"+m[5]:"00:00"}}
+function dBR(d){return d?d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4):"—"}
+function hojeISO(){var d=new Date();function z(n){return (n<10?"0":"")+n}return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
+function col(i){var s="";i++;while(i>0){var r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26);}return s}
+function fmt(n){return n==null?"—":n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function pct(n){return n==null?"—":(n*100).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%"}
+function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
+function balde(sku){var h=0;for(var i=0;i<sku.length;i++)h=(h*31+sku.charCodeAt(i))>>>0;var b=h%32;return "b"+(b<10?"0":"")+b}
+function vigenteEm(lista,ref){var b=null;(lista||[]).forEach(function(e){if(e.ini<=ref&&ref<=e.fim&&(!b||e.ord>b.ord))b=e});return b}
+window.__precificacao={efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
+
+/* ---------- estado ---------- */
+var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotação Widescreen HD+ HDMI VGA",marca:"BELMICRO TECNOLOGIA S/A",compra:329.9,desc:0,F:329.9,G:299.38,I:0.022,J:0.0925,K:0,ch:{
+ mlp:{verba:0,com:.18,frete:30.75,ads:.02,alvo:17,alvoMin:10,padrao:628.83,min:562.9,margem:.1329,prat:597.39,final:597.39},
+ mlc:{verba:0,com:.13,frete:30.75,ads:.02,alvo:17,alvoMin:10,padrao:575.13,min:519.43,margem:.1615,prat:575.13,final:575.13},
+ me1p:{verba:0,com:.153,frete:0,ads:.02,alvo:17,alvoMin:10,padrao:542.88,min:482.8,margem:.132,prat:515.74,final:515.74},
+ me1c:{verba:0,com:.1105,frete:0,ads:.02,alvo:17,alvoMin:10,padrao:504.75,min:452.4,margem:.1619,prat:504.75,final:504.75},
+ cb:{verba:0,com:.175,frete:3.89,ads:.02,padrao:541.08,min:513.94,alvo:13,alvoMin:10,prat:572.24,bol:0,margem:.1605,final:572.24,acr:0},
+ mgl:{verba:0,com:.14,frete:0,q:0,ads:.02,alvo:13,alvoMin:10,padrao:507.74,min:483.63,prat:949.9,ai:0,margem:.4047,final:820.71,acr:0,ao:.04,reb:.04,bm:.04,bs:.06},
+ shp:{verba:0,com:.14,frete:0,ads:.02,padrao:538.95,min:478.63,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0},
+ amz:{verba:0,com:.11,frete:0,ads:.028,padrao:518.41,min:462.37,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0}}};
+var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{}};
+S.porSku[EXEMPLO.sku]=EXEMPLO;
+
+/* ---------- DOM util ---------- */
+function $(id){return document.getElementById(id)}
+function h(tag,attrs){var e=document.createElement(tag),i,k;if(attrs)for(k in attrs){if(k==="class")e.className=attrs[k];else if(k==="text")e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}
+  for(i=2;i<arguments.length;i++){var c=arguments[i];if(c==null)continue;e.appendChild(typeof c==="string"?document.createTextNode(c):c);}return e}
+function limpa(e){while(e.firstChild)e.removeChild(e.firstChild)}
+function status(tipo,chip,txt){var s=$("st");s.className="chip "+tipo;s.textContent=chip;$("stTxt").textContent=txt||""}
+function aviso(txt,bad){var a=$("aviso");if(!txt){a.hidden=true;return}a.hidden=false;a.className="aviso"+(bad?" bad":"");a.textContent=txt}
+
+/* ---------- comissão vigente, anúncios e ações ---------- */
+// Faixas de margem: abaixo da margem mínima do canal = vermelho; da mínima até 11% = amarelo; acima de 11% = verde
+var M_VERDE=0.11;
+function faixa(m,e){
+  var mn=e&&e.mMin!=null?e.mMin:0.10;
+  if(m==null)return {cl:"neutral",t:"Informe um preço"};
+  if(m<0)return {cl:"bad",t:"Prejuízo"};
+  if(m<mn-1e-9)return {cl:"bad",t:"Abaixo da margem mínima ("+pct(mn)+")"};
+  if(m<=M_VERDE+1e-9)return {cl:"warn",t:mn<M_VERDE?"Entre a mínima e 11%":"Na margem mínima"};
+  return {cl:"good",t:"Acima de 11%"};
+}
+function pilMargem(m,e){if(m==null)return document.createTextNode("—");return h("span",{class:"pill "+faixa(m,e).cl,style:"font-size:13px",text:pct(m)})}
+function chDe(id){for(var i=0;i<CH.length;i++)if(CH[i].id===id)return CH[i];return null}
+function produtoDe(sku){return S.porSku[sku]||S.porSku[base(sku)]||null}
+var LINHA={mlp:"mercado livre (premium)",mlc:"mercado livre (classico)",me1p:"mercado livre (premium)",me1c:"mercado livre (classico)",cb:"via varejo",mgl:"magalu",shp:"shopee",amz:"amazon"};
+var USA_TOTAL={mgl:1,shp:1}; // canais em que a planilha usa a comissão total; nos outros usa a coluna Comissão
+var PART={cb:.4,amz:.33,shp:.4,mgl:.55,mlp:.45,me1p:.45,mlc:1,me1c:1};
+var COLS=[["c",2,1],["d",3,1],["e",4,0],["f",5,0],["g",6,1],["h",7,1],["pm",-1,1],["ps",-1,1],["i",8,1]]; // chave, coluna na aba Comissões, é percentual
+function chaveLinha(r){return String((r&&r[0])||"").trim().toLowerCase()}
+function linhaPar(nome){var o=null;(S.par||[]).forEach(function(r,i){if(i&&!o&&chaveLinha(r)===nome){o={b:num(r[1])};COLS.forEach(function(c){if(c[1]>=0)o[c[0]]=num(r[c[1]])})}});return o}
+function totalDe(sh,C,D){if(sh&&sh.b!=null&&sh.c!=null&&Math.abs(sh.b-(sh.c+nz(sh.d)))>1e-6)return nz(C)+(sh.b-sh.c);return nz(C)+nz(D)}
+// O que foi editado na tabela de parâmetros e passa a valer para o canal todo
+function padraoCanal(k){
+  var nome=LINHA[k.id],r=S.ed[nome],o={},sh=linhaPar(nome)||{};o.alvoPl=sh.e;o.alvoMinPl=sh.f;if(!r)return o;
+  var C=r.c!=null?r.c:sh.c,D=r.d!=null?r.d:sh.d;
+  if(r.c!=null||(USA_TOTAL[k.id]&&r.d!=null)){var com=USA_TOTAL[k.id]?totalDe(sh,C,D):C;if(com!=null)o.com=(k.id==="me1p"||k.id==="me1c")?com*0.85:com}
+  var ca=k.kind==="ml"?"d":k.kind==="mgl"?"h":"g";if(r[ca]!=null)o.ads=r[ca];
+  if(r.e!=null)o.alvo=r.e;if(r.f!=null)o.alvoMin=r.f;if(r.i!=null)o.share=r.i;if(r.pm!=null)o.bm=r.pm;if(r.ps!=null)o.bs=r.ps;
+  return o;
+}
+// Linha de canal para um SKU que só existe no Kondado: parâmetros da aba Comissões, sem frete, verba ou preço praticado
+function canalNovo(k){
+  var sh=linhaPar(LINHA[k.id]);if(!sh||sh.e==null||sh.f==null)return null;
+  var com=USA_TOTAL[k.id]?sh.b:sh.c;if(com==null)return null;if(k.id==="me1p"||k.id==="me1c")com=com*0.85;
+  var o={verba:0,com:com,frete:0,ads:nz(sh[k.kind==="ml"?"d":k.kind==="mgl"?"h":"g"]),alvo:sh.e,alvoMin:sh.f,padrao:null,min:null,prat:null,margem:null,final:null};
+  if(k.kind==="bol"){o.bol=0;o.acr=0}if(k.kind==="mgl"){o.q=0;o.ai=0;o.acr=0;o.ao=0}return o;
+}
+// Fatia do desconto à vista da Sanbox que a planilha lança na margem (coluna Boleto Desconto)
+function partBoleto(k,def){if(def&&def.share!=null)return def.share;var sh=linhaPar(LINHA[k.id]);return sh&&sh.i!=null?sh.i:(PART[k.id]||0)}
+function pctIn(x){var t=String(x==null?"":x).trim();if(!t)return null;var n=num(t);if(n==null||n<0)return null;return t.indexOf("%")>=0?n:n/100}
+function pctOut(v){return v==null?"":(v*100).toLocaleString("pt-BR",{maximumFractionDigits:2,useGrouping:false})}
+function chaveAj(ch,l){return ch+"|"+l}
+function impEd(prefixo){var v=null;Object.keys(S.edImp).forEach(function(n){if(n.indexOf(prefixo)===0)v=S.edImp[n]});return v}
+// Produto com os impostos editados no sistema (o crédito de PIS/Cofins refaz o custo líquido)
+function comImpostos(d){
+  var I=impEd("difal"),J=impEd("pis"),K=impEd("icms (compete)");if(I==null&&J==null&&K==null)return d;
+  var o=Object.create(d);o._imp=true;if(I!=null)o.I=I;if(K!=null)o.K=K;if(J!=null){o.J=J;if(d.F!=null)o.G=d.F*(1-J)}return o;
+}
+// Categoria do produto no Mercado Livre: definida no SKU, depois peso cúbico, negociações e marca
+function catDe(d){
+  var sku=String(d.sku),b=base(sku);
+  if(S.catSku[sku])return {nome:S.catSku[sku],fonte:"definida neste SKU"};
+  if(d.catKd)return {nome:d.catKd,fonte:"cadastro do Tiny (Kondado)"};
+  var p=S.pc[sku.toUpperCase()]||S.pc[b.toUpperCase()];if(p&&/linha\s*branca/i.test(p.cat||""))return {nome:"Eletrodomésticos",fonte:"peso cúbico (Linha Branca)"};
+  var n=S.negCat[sku]||S.negCat[b];if(n)return {nome:n,fonte:"planilhas de negociação"};
+  if(d.marca&&S.catMarca[d.marca])return {nome:S.catMarca[d.marca],fonte:"marca "+d.marca};
+  return null;
+}
+function efetivo(s,k,l,ref,simCom){
+  var d0=S.porSku[l]||s,c0=d0.ch[k.id];if(!c0)return null;var d=comImpostos(d0);
+  var c={},x;for(x in c0)c[x]=c0[x];
+  var n=vigenteEm((S.neg[k.id]||{})[l],ref),def=padraoCanal(k),aj=S.aj[chaveAj(k.id,l)]||null,mudou=!!d._imp||!!d0.novo||!!d0._custoKd;
+  var o={d:d,c:c,neg:n,aj:aj,comPadrao:def.com!=null?def.com:c0.com,padrao:c0.padrao,min:c0.min,margem:c0.margem,recalc:false,fonteCom:"planilha",fontePix:"planilha",negIgnorada:false};
+  if(def.com!=null){c.com=def.com;o.fonteCom="padrao"}
+  if(k.kind==="ml"){var ct=catDe(d0);if(ct&&CAT[ct.nome]){var cc=CAT[ct.nome][(k.id==="mlp"||k.id==="me1p")?1:0];if(k.id==="me1p"||k.id==="me1c")cc=cc*0.85;c.com=cc;o.fonteCom="cat";o.cat=ct.nome;o.comPadrao=cc}}
+  if(n&&n.com!=null){c.com=n.com;o.fonteCom="neg"}
+  if(aj&&aj.com!=null){if(o.fonteCom==="neg")o.negIgnorada=true;c.com=aj.com;o.fonteCom="sku"}
+  if(simCom!=null){c.com=simCom;o.fonteCom="sim"}
+  if(def.ads!=null){c.ads=def.ads;mudou=true}
+  var pcr=S.pc[String(l).toUpperCase()]||S.pc[String(d0.sku).toUpperCase()]||null,fp=pcr&&PCMAP[k.id]?pcr[PCMAP[k.id]]:null;o.fonteFrete="planilha";
+  if(fp!=null){o.fonteFrete="pc";if(Math.abs(fp-nz(c0.frete))>0.005){c.frete=fp;mudou=true}}
+  if(aj&&aj.fr!=null){o.fonteFrete="sku";if(Math.abs(aj.fr-nz(c0.frete))>0.005)mudou=true;c.frete=aj.fr}
+  // acréscimo de frete repassado ao cliente: valor gravado no SKU vale no lugar do da planilha e refaz preço e margem
+  if(!temAcr(k))c.acr=0;
+  else if(aj&&aj.ac!=null&&Math.abs(aj.ac-nz(c0.acr))>0.005){c.acr=aj.ac;mudou=true}
+  if(aj){if(aj.pp!=null){o.pratPl=c0.prat;c.prat=aj.pp;o.simul=true}
+    if(aj.rb!=null&&(k.kind==="ml"||k.kind==="mgl")){c.reb=aj.rb;o.simul=true}
+    if(aj.vb!=null&&k.id==="shp"){c.vb=aj.vb;o.simul=true}}
+  o.bm=nz(c.bm);o.bs=nz(c.bs);o.vista=c.final;
+  if(def.bm!=null||def.bs!=null){if(def.bm!=null)o.bm=def.bm;if(def.bs!=null)o.bs=def.bs;o.fontePix="padrao"}
+  if(n&&(n.pm!=null||n.ps!=null)){o.bm=nz(n.pm);o.bs=nz(n.ps);o.fontePix="neg"}
+  var fonteAntes=o.fontePix;
+  if(aj&&(aj.bm!=null||aj.bs!=null)){if(aj.bm!=null)o.bm=aj.bm;if(aj.bs!=null)o.bs=aj.bs;o.fontePix="sku"}
+  if(o.fontePix!=="planilha"){
+    if(Math.abs(o.bs-nz(c0.bs))>1e-9){if(k.kind==="bol")c.bol=o.bs*(def.share==null&&nz(c0.bs)>0&&nz(c0.bol)>0?c0.bol/c0.bs:partBoleto(k,def));else if(k.kind==="mgl")c.ai=o.bs*partBoleto(k,def)}
+    o.vista=(o.fontePix==="neg"&&n.pix!=null)?n.pix:(c.prat!=null?c.prat*(1-nz(c.reb))*(1-o.bm-o.bs):null);
+  }
+  if(def.share!=null&&k.kind==="bol")c.bol=o.bs*def.share;
+  o.vistaNeg=o.fontePix==="neg";o.fonteBase=fonteAntes;
+  var mm=def.alvoMin!=null?def.alvoMin:(c.alvoMin!=null?c.alvoMin:def.alvoMinPl);o.mMin=(mm==null?10:mm)/100;
+  if(mudou||def.alvo!=null||def.alvoMin!=null||Math.abs(nz(c.com)-nz(c0.com))>1e-9||nz(c.bol)!==nz(c0.bol)||nz(c.ai)!==nz(c0.ai)){
+    o.margem=margemC(k,d,c,c.prat);
+    var r=recalc(k,d,c,def.alvo!=null?def.alvo:(c.alvo!=null?c.alvo:def.alvoPl),def.alvoMin!=null?def.alvoMin:(c.alvoMin!=null?c.alvoMin:def.alvoMinPl));
+    if(r){o.padrao=r.padrao;o.min=r.min;o.recalc=true}}
+  // Meli: o desconto de PIX/boleto da Sanbox sobe o preço mínimo na proporção das vendas pagas assim (coluna Boleto Desconto), como na planilha
+  if(k.kind==="ml"){o.pixMin=o.bs*partBoleto(k,def);if(o.min!=null&&o.pixMin>0)o.min=o.min*(1+o.pixMin)}
+  // preço final ao cliente: praticado menos rebate (Meli, Magalu) ou verba (Shopee); o PIX/boleto incide sobre ele
+  o.fin=c.prat!=null?c.prat*(1-((k.kind==="ml"||k.kind==="mgl")?nz(c.reb):0))-nz(c.vb):null;
+  if(o.simul){o.vista=o.fin==null?null:o.fin*(1-o.bm-o.bs);o.margem=margemC(k,d,c,c.prat)}
+  else if(o.vista==null&&o.fin!=null&&(o.bm||o.bs))o.vista=o.fin*(1-o.bm-o.bs);
+  return o;
+}
+// Margem quando o cliente paga à vista: a Sanbox arca só com a parte dela do desconto compartilhado
+// fin = preço final ao cliente depois do rebate (Meli, Magalu) ou da verba (Shopee); o desconto da Sanbox no PIX/boleto incide sobre ele
+function margemVista(k,e,P,fin){if(!e||!(P>0))return null;var c={},x;for(x in e.c)c[x]=e.c[x];c.bol=0;c.ai=0;return margemC(k,e.d,c,P-e.bs*(fin==null?P:fin))}
+// O que se negocia em cada canal na simulação: rebate em % (Meli e Magalu), comissão (Casas Bahia e Amazon), verba em valor (Shopee)
+function tipoX(k){return (k.kind==="ml"||k.kind==="mgl")?"reb":(k.id==="cb"||k.id==="amz")?"com":"verba"}
+function simComDe(k,id){var x=S.sim[id+"#x"];return tipoX(k)==="com"&&x!=null?x:null}
+function txVista(e){return (nz(e.c.reb)?"rebate "+pct(e.c.reb)+", ":"")+"canal "+pct(e.bm)+" + Sanbox "+pct(e.bs)}
+// Campo editável na linha (PIX/boleto canal, PIX/boleto Sanbox, frete do Meli): recalcula a linha a cada tecla e grava ao sair do campo
+function valorCampo(e,campo){return !e?null:campo==="fr"?e.c.frete:campo==="ac"?nz(e.c.acr):campo==="pp"?e.c.prat:campo==="rb"?nz(e.c.reb):campo==="vb"?(e.c.vb==null?null:e.c.vb):campo==="com"?e.c.com:e[campo]}
+function ajCom(chave,ch,l,campo,v){var a=S.aj[chave],n={ch:ch,sku:l};CAMPOS.forEach(function(c){n[c]=a&&a[c]!=null?a[c]:null});n[campo]=v;
+  if(CAMPOS.every(function(c){return n[c]==null}))delete S.aj[chave];else S.aj[chave]=n;S.pend[chave]=Date.now()}
+function campoAj(k,l,e,campo,ehPct,largura,rotulo){
+  var id=k.id+"|"+l,chave=chaveAj(k.id,l),atual=valorCampo(e,campo);
+  function mostra(v){return v==null?"":(ehPct?pctOut(v):fmt(v))}
+  var inp=h("input",{type:"text",inputmode:"decimal",style:"width:"+largura+"px",value:mostra(atual),"aria-label":rotulo+" "+k.nome+" "+l});
+  if(e.aj&&e.aj[campo]!=null)inp.className="edt";
+  function le(){var t=String(inp.value).trim();if(!t)return {v:null};var v=ehPct?pctIn(t):num(t);if(v==null||v<0||(ehPct&&v>=1))return {erro:t};return {v:v}}
+  function aplica(v){ajCom(chave,k.id,l,campo,v);inp.className=v!=null?"edt":""}
+  inp.addEventListener("focus",function(){try{inp.select()}catch(e){}});
+  inp.addEventListener("input",function(){var r=le();if(r.erro)return;aplica(r.v);refresca(id)});
+  inp.addEventListener("change",function(){
+    var r=le(),msg=$("calcMsg");if(r.erro){msg.textContent=rotulo+" inválido em "+k.nome+" ("+r.erro+"); nada foi salvo.";aplica(null);refresca(id);return}
+    var v=r.v,g=S.aj[chave];aplica(null);var sem=efetivo(S.sel,k,l,S.ref),base0=valorCampo(sem,campo);if(g)S.aj[chave]=g;else delete S.aj[chave];
+    if(v!=null&&base0!=null&&Math.abs(v-base0)<(ehPct?1e-9:0.005))v=null;aplica(v);
+    var de=atual,para=v!=null?v:base0;atual=para;
+    msg.textContent="Gravando "+rotulo+" de "+l+" em "+k.nome+"…";
+    gravaAj(k.id,l).then(function(ok){msg.textContent=ok?(v==null?rotulo+" de "+l+" em "+k.nome+" voltou ao valor padrão.":rotulo+" de "+l+" em "+k.nome+" gravado; fica valendo até a próxima alteração."):"Não foi possível gravar "+rotulo+" de "+l+"; o valor vale só nesta tela até recarregar.";
+      if(ok&&Math.abs(nz(de)-nz(para))>(ehPct?1e-9:0.005))registra([{sku:l,ch:k.id,campo:campo,de:de,para:para}]);
+      var sp=inp.parentNode&&inp.parentNode.querySelector(".sub"),ef=efetivo(S.sel,k,l,S.ref);
+      if(sp&&ef&&/^(bm|bs|fr|ac)$/.test(campo))sp.textContent=v!=null?"só este SKU":campo==="ac"?"da planilha":campo==="fr"?(ef.fonteFrete==="pc"?"peso cúbico":"da planilha"):(ef.fontePix==="neg"?"negociado":ef.fontePix==="padrao"?"do canal":"da planilha");
+      if(v==null&&document.activeElement!==inp)inp.value=mostra(valorCampo(ef,campo));refresca(id)});
+  });
+  return inp;
+}
+function celFrete(k,l,e){
+  if(!e)return h("td",{class:"num",text:"—"});
+  var de=e.fonteFrete==="sku"?"só este SKU":e.fonteFrete==="pc"?"peso cúbico":"da planilha";
+  if(k.kind!=="ml")return h("td",{class:"num"},fmt(e.c.frete),h("span",{class:"sub",text:de}));
+  return h("td",{class:"num pix"},campoAj(k,l,e,"fr",false,74,"Frete"),h("span",{class:"sub",text:de}));
+}
+function temAcr(k){return k.id!=="mlp"&&k.id!=="mlc"}
+function celAcr(k,l,e){
+  if(!e||!temAcr(k))return h("td",{class:"num simcol muted",title:temAcr(k)?"":"Acréscimo de frete só existe no ME1",text:"—"});
+  return h("td",{class:"num pix simcol"},campoAj(k,l,e,"ac",false,74,"Acréscimo de frete"),h("span",{class:"sub",text:e.aj&&e.aj.ac!=null?"só este SKU":"da planilha"}));
+}
+function celPix(k,l,e,campo){
+  if(!e)return h("td",{class:"num",text:"—"});
+  var doSku=e.aj&&e.aj[campo]!=null,fp=e.fontePix==="sku"?e.fonteBase:e.fontePix,fonte=doSku?"só este SKU":fp==="neg"?"negociado":fp==="padrao"?"do canal":"da planilha";
+  return h("td",{class:"num pix"},campoAj(k,l,e,campo,true,62,campo==="bm"?"PIX/boleto canal":"PIX/boleto Sanbox"),h("span",{class:"muted",text:" %"}),h("span",{class:"sub",text:fonte}));
+}
+// Grava no sistema o ajuste que está na memória para este anúncio (ou apaga, se ficou vazio)
+async function gravaAj(ch,l){
+  var db=await pegaDb(),a=S.aj[chaveAj(ch,l)];if(!db)return false;
+  try{await db.doc("ajustes/"+idAj(ch,l)).set({id:idAj(ch,l),ch:ch,sku:l,com:a?a.com:null,bm:a?a.bm:null,bs:a?a.bs:null,fr:a?a.fr:null,ac:a&&a.ac!=null?a.ac:null,pp:a&&a.pp!=null?a.pp:null,rb:a&&a.rb!=null?a.rb:null,vb:a&&a.vb!=null?a.vb:null,del:!a,t:Date.now()});delete S.pend[chaveAj(ch,l)];return true}catch(e){return false}
+}
+// Refaz os números de uma linha da calculadora sem redesenhar a tabela (mantém o cursor no campo)
+function refresca(id){
+  var L=linhasCalc[id];if(!L)return;var e=efetivo(S.sel,L.k,L.l,S.ref);L.e=e;if(!e)return;
+  L.pad.textContent=fmt(e.padrao);L.min.textContent=fmt(e.min);
+  atualizaLinha(id);
+}
+function anuncios(s,k){var ls=[s.sku],nb=(S.negBase[k.id]||{})[s.sku]||[];
+  nb.forEach(function(l){if(ls.indexOf(l)<0)ls.push(l)});
+  S.acoes.forEach(function(a){if(!a.del&&a.ch===k.id&&ls.indexOf(a.sku)<0&&base(a.sku)===s.sku&&!S.porSku[a.sku])ls.push(a.sku)});
+  return ls}
+function sitAcao(a,ref){return a.del?"Excluída":ref<a.ini?"Futura":ref>a.fim?"Encerrada":"Ativa"}
+function acoesDe(l,ch,ref){return S.acoes.filter(function(a){return !a.del&&a.sku===l&&a.ch===ch&&a.fim>=ref}).sort(function(a,b){return a.ini<b.ini?-1:1})}
+function conflito(a){return !a.del&&S.acoes.some(function(b){return b!==a&&!b.del&&b.sku===a.sku&&b.ch===a.ch&&b.ini<=a.fim&&a.ini<=b.fim})}
+function avalia(a,ref){ // margem e situação de preço de uma ação, com a comissão que vale no período dela
+  var p=produtoDe(a.sku),k=chDe(a.ch);if(!p||!k)return null;
+  var e=efetivo(p,k,a.sku,a.ini>ref?a.ini:ref);if(!e)return null;
+  var m=margemC(k,e.d,e.c,a.preco),f=m==null?{cl:"neutral",t:"Sem custo para calcular"}:faixa(m,e);
+  return {e:e,m:m,t:f.t,cl:f.cl};
+}
+
+/* ---------- calculadora ---------- */
+var linhasCalc={};
+function selecionar(s){S.sel=s;S.sim={};$("q").value="";$("sug").hidden=true;rCalc()}
+function rCalc(){
+  var s=S.sel,ref=S.ref,sI=comImpostos(s);$("pSku").textContent=s.sku;
+  if(s.novo)$("pSku").appendChild(h("span",{class:"pill warn",style:"margin-left:8px",text:"Novo: ainda sem linha na planilha de preços"}));
+  var es=S.est[s.sku];$("pNome").textContent=s.nome||"";$("pMarca").textContent=s.marca||"";
+  if($("ref").value!==ref)$("ref").value=ref;
+  var kv=$("pKv");limpa(kv);
+  [["Preço de compra"+(s.novo||s._custoKd?" (Kondado)":""),fmt(s.compra)+(s._custoKd&&s.compraPl!=null?" · planilha "+fmt(s.compraPl):"")],["Estoque disponível",es?String(Math.round((es.saldo-es.res)*100)/100).replace(".",",")+(es.res?" ("+String(es.res).replace(".",",")+" reservado)":""):"—"],["Desconto de compra",pct(nz(s.desc))],["Custo líquido de PIS/Cofins",fmt(sI.G)],["DIFAL + ICMS",pct(sI.I)],["PIS/Cofins",pct(sI.J)]].forEach(function(p){kv.appendChild(h("div",null,h("span",{text:p[0]}),h("strong",{text:p[1]})))});
+  var ct=catDe(s),sel=h("select",{id:"catSel",style:"font:inherit;font-size:13px;max-width:230px;border:1px solid var(--line-strong);border-radius:6px;padding:4px 6px;background:var(--surface);color:var(--ink)"},h("option",{value:"",text:"Sem categoria (usa a planilha)"}));
+  Object.keys(CAT).forEach(function(c){sel.appendChild(h("option",{value:c,text:c+" · "+pctOut(CAT[c][1])+"% / "+pctOut(CAT[c][0])+"%"}))});sel.value=ct?ct.nome:"";
+  sel.addEventListener("change",function(){salvaCat(s.sku,sel.value)});
+  var bm2=h("button",{type:"button",class:"mini",text:"Usar para toda a marca"});bm2.addEventListener("click",function(){if(s.marca)salvaCatMarca(s.marca,sel.value)});
+  kv.appendChild(h("div",null,h("span",{text:"Categoria no Meli (Premium / Clássico)"}),sel,h("span",{class:"sub",text:ct?"origem: "+ct.fonte:"não identificada"}),s.marca?bm2:null));
+  var tb=$("tCalc").tBodies[0],tn=$("tPromo").tBodies[0],promo=[],fc=$("cCanal").value;limpa(tb);limpa(tn);linhasCalc={};
+  CH.forEach(function(k,ordem){if(fc&&(fc==="ml"?k.kind!=="ml":k.id!==fc))return;var ls=anuncios(s,k);ls.forEach(function(l){
+    var id=k.id+"|"+l,e=efetivo(s,k,l,ref),c=e?e.c:{},acs=acoesDe(l,k.id,ref),ativas=acs.filter(function(a){return a.ini<=ref}).length;
+    var tdS=h("td",{class:"simcol"}),tdPrat=h("td",{class:"num"}),tdFin=h("td",{class:"num"}),tp=tipoX(k);
+    function travado(w){return h("input",{type:"text",disabled:"disabled",style:"width:"+w+"px","aria-label":"Sem cadastro em "+k.nome})}
+    var inp=e?campoAj(k,l,e,"pp",false,108,"Preço praticado"):travado(108);
+    var inX=e?campoAj(k,l,e,tp==="reb"?"rb":tp==="com"?"com":"vb",tp!=="verba",78,tp==="reb"?"Rebate":tp==="com"?"Comissão do SKU":"Verba"):travado(78);
+    var tdX=h("td",{class:"num simcol sim"},inX,h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="com"?"% de comissão":"verba em valor"}));
+    var tdPad=h("td",{class:"num",text:fmt(e?e.padrao:null)}),tdMin=h("td",{class:"num",text:fmt(e?e.min:null)}),tdVis=h("td",{class:"num"}),tdMar=h("td",{class:"num"});
+    var tdC=h("td",{class:"canal"},k.nome);
+    if(ls.length>1||l!==s.sku)tdC.appendChild(h("span",{class:"sub",text:"anúncio "+l}));
+    if(acs.length)tdC.appendChild(h("span",{class:"pill "+(ativas>1?"warn":"neutral"),style:"margin-top:3px",text:ativas+(ativas===1?" ação ativa":" ações ativas")+(acs.length>ativas?" · "+(acs.length-ativas)+" futura"+(acs.length-ativas>1?"s":""):"")}));
+    var tdCom=h("td",{class:"num"},pct(c.com));
+    if(e&&e.fonteCom==="neg"){tdCom.appendChild(h("span",{class:"sub"},h("span",{class:"pill good",text:"negociada até "+dBR(e.neg.fim).slice(0,5)})));tdCom.appendChild(h("span",{class:"sub",text:"padrão "+pct(e.comPadrao)}))}
+    else if(e&&e.fonteCom==="sku"){tdCom.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"ajustada no SKU"})));tdCom.appendChild(h("span",{class:"sub",text:(e.negIgnorada?"negociada "+pct(e.neg.com)+" · ":"")+"padrão "+pct(e.comPadrao)}))}
+    else if(e&&e.fonteCom==="padrao")tdCom.appendChild(h("span",{class:"sub",text:"editada nos parâmetros"}));
+    else if(e&&e.fonteCom==="cat")tdCom.appendChild(h("span",{class:"sub",text:"pela categoria"}));
+    if(e){var bAj=h("button",{type:"button",class:"mini",style:"margin-top:4px",text:S.edit===id?"Fechar ajuste":"Ajustar"});bAj.addEventListener("click",function(){S.edit=S.edit===id?null:id;rCalc()});tdC.appendChild(h("span",{class:"sub"},bAj))}
+    tb.appendChild(h("tr",null,tdC,tdCom,celFrete(k,l,e),h("td",{class:"num",text:pct(c.verba)}),
+      tdPad,tdMin,tdPrat,tdFin,
+      celPix(k,l,e,"bm"),celPix(k,l,e,"bs"),
+      tdVis,tdMar,
+      h("td",{class:"num simcol sim"},inp),tdX,celAcr(k,l,e),tdS));
+    linhasCalc[id]={k:k,l:l,e:e,fin:tdFin,prat:tdPrat,inp:inp,s:tdS,pad:tdPad,min:tdMin,vis:tdVis,mar:tdMar};atualizaLinha(id);
+    if(e&&(e.neg||acs.length||S.edit===id)){
+      var td=h("td",{colspan:"16"});
+      if(S.edit===id){var aj=e.aj||{},i1=h("input",{type:"text",inputmode:"decimal",id:"ajCom",value:pctOut(aj.com),placeholder:pctOut(e.c.com)}),i2=h("input",{type:"text",inputmode:"decimal",id:"ajBm",value:pctOut(aj.bm),placeholder:pctOut(e.bm)}),i3=h("input",{type:"text",inputmode:"decimal",id:"ajBs",value:pctOut(aj.bs),placeholder:pctOut(e.bs)});
+        var bS=h("button",{type:"button",class:"btn pri",text:"Salvar no SKU"}),bL=h("button",{type:"button",class:"btn",text:"Limpar ajuste"}),msg=h("span",{class:"muted",id:"ajMsg",text:"Ajuste de "+l+" em "+k.nome+", em %. Campo em branco segue a regra normal."});
+        bS.addEventListener("click",function(){salvaAjuste(k.id,l,{com:pctIn(i1.value),bm:pctIn(i2.value),bs:pctIn(i3.value),fr:aj.fr==null?null:aj.fr,ac:aj.ac==null?null:aj.ac},msg)});
+        bL.addEventListener("click",function(){salvaAjuste(k.id,l,null,msg)});
+        td.appendChild(h("div",{class:"ed"},h("label",null,"Comissão do SKU",i1),h("label",null,"PIX/boleto: canal",i2),h("label",null,"PIX/boleto: Sanbox",i3),bS,e.aj?bL:null,msg))}
+      if(e.neg&&e.negIgnorada)td.appendChild(h("div",null,"Há comissão negociada de "+pct(e.neg.com)+" de "+dBR(e.neg.ini)+" a "+dBR(e.neg.fim)+", mas o ajuste do SKU está valendo no lugar dela."));
+      else if(e.neg){var n=e.neg,tx="Comissão negociada "+pct(n.com)+" de "+dBR(n.ini)+" a "+dBR(n.fim)+(n.ev?" ("+n.ev+")":"")+"."+(n.preco!=null?" Preço negociado a prazo "+fmt(n.preco)+(n.pix!=null?", PIX "+fmt(n.pix):"")+".":"")+(e.recalc?" Padrão, mínimo e margem recalculados com ela.":" Margem recalculada com ela.")+(n.obs?" "+n.obs+".":"");
+        var dv=h("div",null,tx);if(n.preco!=null){var b0=h("button",{type:"button",class:"mini",text:"Usar o preço negociado"});b0.addEventListener("click",function(){defineCampo(k,l,"pp",n.preco).then(function(r){registra([r]);rCalc()})});dv.appendChild(b0)}td.appendChild(dv)}
+      acs.forEach(function(a){var av=avalia(a,ref),bt=h("button",{type:"button",class:"mini",text:"Usar este preço"});
+        bt.addEventListener("click",function(){defineCampo(k,l,"pp",a.preco).then(function(r){registra([r]);rCalc()})});
+        td.appendChild(h("div",null,h("strong",{text:"Ação "+a.nome}),dBR(a.ini)+" a "+dBR(a.fim)+" · preço "+fmt(a.preco)+" · margem "+pct(av?av.m:null),h("span",{class:"pill "+(a.ini>ref?"neutral":"good"),text:sitAcao(a,ref)}),av?h("span",{class:"pill "+av.cl,text:av.t}):null,conflito(a)?h("span",{class:"pill warn",text:"Período sobreposto a outra ação"}):null,bt))});
+      tb.appendChild(h("tr",{class:"det"},td));
+    }
+    ((S.neg[k.id]||{})[l]||[]).forEach(function(n){var v=e&&e.neg===n;promo.push({o:ordem,k:k,l:l,tipo:"Comissão negociada",nome:n.ev||"Negociação",ini:n.ini,fim:n.fim,val:pct(n.com),sit:v?"Vigente":ref<n.ini?"Futura":ref>n.fim?"Encerrada":"Substituída por outra mais recente",cl:v?"good":"neutral"})});
+    S.acoes.forEach(function(a){if(a.del||a.sku!==l||a.ch!==k.id)return;var si=sitAcao(a,ref);promo.push({o:ordem,k:k,l:l,tipo:"Ação promocional",nome:a.nome+(a.obs?" · "+a.obs:""),ini:a.ini,fim:a.fim,val:fmt(a.preco),sit:si,cl:si==="Ativa"?"good":"neutral"})});
+  })});
+  promo.sort(function(a,b){return a.o-b.o||(a.fim<b.fim?1:a.fim>b.fim?-1:0)});
+  promo.slice(0,150).forEach(function(x){tn.appendChild(h("tr",null,h("td",{class:"canal",text:x.k.nome}),h("td",{text:x.l}),h("td",{text:x.tipo}),h("td",{text:x.nome}),h("td",{text:dBR(x.ini)}),h("td",{text:dBR(x.fim)}),h("td",{class:"num",text:x.val}),h("td",null,h("span",{class:"pill "+x.cl,text:x.sit}))))});
+  if(!promo.length)tn.appendChild(h("tr",null,h("td",{colspan:"8",class:"muted",text:"Nenhuma promoção ou negociação registrada para este SKU"+(fc?" neste canal":"")+"."})));
+
+}
+// Preço praticado, preço final, preço à vista, margem e situação da linha mostram o que está valendo (planilha ou gravado no SKU)
+function atualizaLinha(id){
+  var L=linhasCalc[id],e=L.e,c=e?e.c:{},P=c.prat,tp=tipoX(L.k),fin=e?e.fin:null;
+  limpa(L.prat);L.prat.appendChild(document.createTextNode(P>0?fmt(P):"—"));
+  if(e&&e.aj&&e.aj.pp!=null)L.prat.appendChild(h("span",{class:"sub",text:e.pratPl!=null?"planilha "+fmt(e.pratPl):"definido aqui"}));
+  limpa(L.fin);L.fin.appendChild(document.createTextNode(fin==null?"—":fmt(fin)));
+  if(fin!=null&&tp==="reb"&&nz(c.reb)>0)L.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(c.reb)}));
+  if(fin!=null&&tp==="verba"&&nz(c.vb)>0)L.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(c.vb)}));
+  L.vis.textContent=fmt(e?e.vista:null);
+  var mg=e?(e.margem!=null?e.margem:margemC(L.k,e.d,c,P)):null;limpa(L.mar);L.mar.appendChild(pilMargem(mg,e));
+  if(e&&(e.bm||e.bs)&&fin!=null&&mg!=null)L.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(margemVista(L.k,e,P,fin))}));
+  limpa(L.s);var fx=(!e||e.padrao==null&&e.min==null)?{cl:"neutral",t:"Sem cadastro no canal"}:faixa(mg,e);
+  L.s.appendChild(h("span",{class:"pill "+fx.cl,text:fx.t}));
+}
+// Define um campo de um anúncio por botão (margem alvo, voltar à planilha): aplica, grava e devolve a linha do histórico
+async function defineCampo(k,l,campo,v){
+  var chave=chaveAj(k.id,l),de=valorCampo(efetivo(S.sel,k,l,S.ref),campo);ajCom(chave,k.id,l,campo,v);
+  var ok=await gravaAj(k.id,l),para=valorCampo(efetivo(S.sel,k,l,S.ref),campo);
+  return ok&&Math.abs(nz(de)-nz(para))>(EHPCT[campo]?1e-9:0.005)?{sku:l,ch:k.id,campo:campo,de:de,para:para}:null;
+}
+function sugerir(){
+  var q=norm($("q").value.trim()),box=$("sug");limpa(box);if(!q){box.hidden=true;return}
+  var a=[],b=[],i,s;
+  for(i=0;i<S.skus.length&&a.length<10;i++){s=S.skus[i];if(norm(s.sku).indexOf(q)===0)a.push(s)}
+  for(i=0;i<S.skus.length&&a.length+b.length<10;i++){s=S.skus[i];if(a.indexOf(s)<0&&(s._n||(s._n=norm(s.sku+" "+s.nome+" "+s.marca))).indexOf(q)>=0)b.push(s)}
+  a.concat(b).forEach(function(s){var bt=h("button",{type:"button"},h("b",{text:s.sku}),h("span",{text:s.nome||""}));bt.addEventListener("click",function(){selecionar(s)});box.appendChild(bt)});
+  if(!box.firstChild)box.appendChild(h("div",{class:"muted",style:"padding:10px 12px",text:S.vivo?"Nenhum produto encontrado.":"A planilha ainda não carregou; só o produto de exemplo está disponível."}));
+  box.hidden=false;
+}
+$("q").addEventListener("input",sugerir);
+$("q").addEventListener("keydown",function(e){if(e.key==="Enter"){var b=$("sug").querySelector("button");if(b)b.click()}});
+$("btAlvo").addEventListener("click",async function(){
+  var m=num($("alvo").value);if(m==null){$("alvo").focus();return} if(m>=1||String($("alvo").value).indexOf("%")<0) m=m/100;
+  var ids=Object.keys(linhasCalc),reg=[],msg=$("calcMsg");msg.textContent="Gravando o preço para a margem alvo…";
+  for(var i=0;i<ids.length;i++){var L=linhasCalc[ids[i]];if(!L.e)continue;var p=precoParaC(L.k,L.e.d,L.e.c,m);if(p==null)continue;var r=await defineCampo(L.k,L.l,"pp",Math.round(p*100)/100);if(r)reg.push(r)}
+  registra(reg);msg.textContent="Preço praticado de "+reg.length+" canais ajustado para margem de "+pct(m)+" e gravado.";rCalc();
+});
+$("btReset").addEventListener("click",async function(){
+  var ids=Object.keys(linhasCalc),reg=[],msg=$("calcMsg");msg.textContent="Voltando ao preço da planilha…";
+  for(var i=0;i<ids.length;i++){var L=linhasCalc[ids[i]],a=S.aj[chaveAj(L.k.id,L.l)];if(!a)continue;
+    for(var j=0;j<3;j++){var c=["pp","rb","vb"][j];if(a[c]!=null){var r=await defineCampo(L.k,L.l,c,null);if(r)reg.push(r)}}}
+  registra(reg);msg.textContent=reg.length?"Preço praticado, rebate e verba deste SKU voltaram ao que vem da planilha.":"Este SKU já está com os valores da planilha.";rCalc();
+});
+$("cCanal").addEventListener("change",function(){rCalc();quebraTitulos()});
+$("ref").addEventListener("change",function(){S.ref=$("ref").value||hojeISO();S.sim={};rCalc();rota()});
+
+/* ---------- tabela completa ---------- */
+function opcoes(sel,itens,todos){var v=sel.value;limpa(sel);sel.appendChild(h("option",{value:"",text:todos}));itens.forEach(function(x){sel.appendChild(h("option",{value:x[0],text:x[1]}))});sel.value=v;if(sel.selectedIndex<0)sel.selectedIndex=0}
+function marcas(){var m={};S.skus.forEach(function(s){if(s.marca)m[s.marca]=1});return Object.keys(m).sort().map(function(x){return [x,x]})}
+function filtrados(){
+  var ma=$("fMarca").value,q=norm($("fQ").value.trim());
+  var ca=$("fCanal").value,so=$("fAcao").checked,com={};
+  if(so)S.acoes.forEach(function(a){if(!a.del&&a.ini<=S.ref&&S.ref<=a.fim&&(!ca||a.ch===ca)){var p=produtoDe(a.sku);if(p)com[p.sku]=1}});
+  var sn=$("fNovo").checked;
+  return S.skus.filter(function(s){return (!ma||s.marca===ma)&&(!so||com[s.sku])&&(!sn||s.novo)&&(!q||(s._n||(s._n=norm(s.sku+" "+s.nome+" "+s.marca))).indexOf(q)>=0)});
+}
+function dataCurta(t){return new Date(t).toLocaleDateString("pt-BR")}
+function rTab(){
+  var canal=$("fCanal").value,met=$("fMet").value,lista=filtrados(),th=$("tTab").tHead,tb=$("tTab").tBodies[0];limpa(th);limpa(tb);
+  $("fMet").disabled=!!canal;
+  var cab=h("tr",null,h("th",{text:"SKU"}),h("th",{text:"Produto"}),h("th",{text:"Marca"}));
+  var k1=canal?CH.filter(function(k){return k.id===canal})[0]:null;
+  if(k1)["Comissão vigente","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem atual","Ações ativas","Última alteração"].forEach(function(t,i){cab.appendChild(h("th",{class:i<6?"num":"",text:t}))});
+  else CH.forEach(function(k){cab.appendChild(h("th",{class:"num",text:k.nome}))});
+  th.appendChild(cab);
+  lista.slice(0,S.limite).forEach(function(s){
+    var tr=h("tr",{tabindex:"0"},h("td",{class:"num",style:"text-align:left",text:s.sku}),h("td",{class:"nome",title:s.nome||"",text:s.nome||""}),h("td",{text:s.marca||""}));
+    if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}},c=e.c,u=S.ult[s.sku+"|"+k1.id],na=acoesDe(s.sku,k1.id,S.ref).filter(function(a){return a.ini<=S.ref});
+      tr.appendChild(h("td",{class:"num"},pct(c.com),e.neg?h("span",{class:"sub",text:"negociada até "+dBR(e.neg.fim).slice(0,5)}):null));
+      tr.appendChild(h("td",{class:"num",text:fmt(e.padrao)}));tr.appendChild(h("td",{class:"num",text:fmt(e.min)}));tr.appendChild(h("td",{class:"num",text:fmt(c.prat)}));tr.appendChild(h("td",{class:"num",text:fmt(e.vista)}));tr.appendChild(h("td",{class:"num"},pilMargem(e.margem,e)));
+      tr.appendChild(h("td",null,na.length?h("span",{class:"pill "+(na.length>1?"warn":"good"),text:na.map(function(a){return a.nome+" "+fmt(a.preco)}).join(" · ")}):"—"));
+      tr.appendChild(h("td",{text:u?dataCurta(u.t)+" (de "+fmt(u.de)+")":"—"}));
+    }else CH.forEach(function(k){if(met==="margem"){var em=efetivo(s,k,s.sku,S.ref);tr.appendChild(h("td",{class:"num"},pilMargem(em?em.margem:null,em)));return}var c=s.ch[k.id]||{},v=c[met];if(v==null&&(met==="padrao"||met==="min")&&(s.novo||s._custoKd)){var en=efetivo(s,k,s.sku,S.ref);v=en?en[met]:null}tr.appendChild(h("td",{class:"num",text:fmt(v)}))});
+    function abrir(){selecionar(s);location.hash="#calculadora"}
+    tr.addEventListener("click",abrir);tr.addEventListener("keydown",function(e){if(e.key==="Enter")abrir()});
+    tb.appendChild(tr);
+  });
+  quebraTitulos();
+  $("tabInfo").textContent=Math.min(lista.length,S.limite)+" de "+lista.length+" produtos. Clique em uma linha para abrir na calculadora.";
+  $("btMais").hidden=lista.length<=S.limite;
+}
+["fMarca","fCanal","fMet","fAcao","fNovo"].forEach(function(id){$(id).addEventListener("change",function(){S.limite=200;rTab()})});
+$("fQ").addEventListener("input",function(){S.limite=200;rTab()});
+$("btMais").addEventListener("click",function(){S.limite+=200;rTab()});
+$("btCopiar").addEventListener("click",function(){
+  var canal=$("fCanal").value,met=$("fMet").value,k1=canal?CH.filter(function(k){return k.id===canal})[0]:null,bt=$("btCopiar");
+  function n(v,p){return v==null?"":(p?(v*100):v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false})}
+  var L=[["SKU","Produto","Marca"].concat(k1?["Comissão vigente %","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem %"]:CH.map(function(k){return k.nome})).join("\t")];
+  filtrados().forEach(function(s){var r=[s.sku,String(s.nome||"").replace(/\s+/g," "),s.marca||""];
+    if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}};r.push(n(e.c.com,true),n(e.padrao),n(e.min),n(e.c.prat),n(e.vista),n(e.margem,true))}else CH.forEach(function(k){var c=s.ch[k.id]||{};r.push(n(c[met],met==="margem"))});
+    L.push(r.join("\t"))});
+  try{navigator.clipboard.writeText(L.join("\n")).then(function(){bt.textContent="Copiado ("+(L.length-1)+" linhas)"},function(){bt.textContent="Não foi possível copiar"})}catch(e){bt.textContent="Não foi possível copiar"}
+  setTimeout(function(){bt.textContent="Copiar tabela filtrada"},2500);
+});
+
+/* ---------- ações promocionais ---------- */
+function prevAcao(){
+  var sku=$("aSku").value.trim().toUpperCase(),ch=$("aCanal").value,P=num($("aPreco").value),p=sku?produtoDe(sku):null,el=$("aPrev");
+  if(!sku||!ch||P==null){el.textContent="Preencha SKU, canal e preço para ver a margem da ação antes de gravar. Margem abaixo da mínima é gravada com aviso.";return null}
+  if(!p){el.textContent="SKU "+sku+" não está na planilha de preços"+(S.vivo?".":" (a planilha ainda não carregou).");return null}
+  var av=avalia({sku:sku,ch:ch,preco:P,ini:$("aIni").value||S.ref,fim:$("aFim").value||S.ref},hojeISO());
+  if(!av){el.textContent=p.nome+": sem cadastro neste canal.";return p}
+  limpa(el);el.appendChild(document.createTextNode(p.nome+" · comissão no período "+pct(av.e.c.com)+(av.e.neg?" (negociada)":"")+" · mínimo "+fmt(av.e.min)+" · padrão "+fmt(av.e.padrao)+" · margem da ação "+pct(av.m)+" "));
+  el.appendChild(h("span",{class:"pill "+av.cl,text:av.t}));return p;
+}
+["aSku","aCanal","aPreco","aIni","aFim"].forEach(function(id){$(id).addEventListener("input",prevAcao)});
+function rAcoes(){
+  var ca=$("lCanal").value,st=$("lSit").value,q=norm($("lQ").value.trim()),tb=$("tAcoes").tBodies[0],ref=hojeISO();limpa(tb);
+  var l=S.acoes.filter(function(a){var si=sitAcao(a,ref),p=produtoDe(a.sku);return (!ca||a.ch===ca)&&(!st||(st==="vivas"?(si==="Ativa"||si==="Futura"):si===st))&&(!q||norm(a.sku+" "+a.nome+" "+(p?p.nome:"")).indexOf(q)>=0)})
+    .sort(function(a,b){return a.ini<b.ini?1:a.ini>b.ini?-1:b.t-a.t});
+  l.forEach(function(a){var p=produtoDe(a.sku),k=chDe(a.ch),av=avalia(a,ref),si=sitAcao(a,ref),tdS=h("td",null,h("span",{class:"pill "+(si==="Ativa"?"good":"neutral"),text:si})),tdB=h("td");
+    if(av&&!a.del)tdS.appendChild(h("span",{class:"pill "+av.cl,style:"margin-left:4px",text:av.t}));
+    if(conflito(a))tdS.appendChild(h("span",{class:"pill warn",style:"margin-left:4px",text:"Período sobreposto"}));
+    if(!a.del){var bt=h("button",{type:"button",class:"mini",text:"Excluir"});bt.addEventListener("click",function(){if(bt.getAttribute("data-ok")){excluirAcao(a,bt)}else{bt.setAttribute("data-ok","1");bt.textContent="Confirmar exclusão"}});tdB.appendChild(bt)}
+    tb.appendChild(h("tr",null,h("td",{class:"canal"},a.nome,a.obs?h("span",{class:"sub",text:a.obs}):null),h("td",{text:a.sku}),h("td",{text:p?p.nome:"Fora da planilha de preços"}),h("td",{text:k?k.nome:a.ch}),h("td",{text:dBR(a.ini)+" a "+dBR(a.fim)}),
+      h("td",{class:"num",text:fmt(a.preco)}),h("td",{class:"num",text:av?pct(av.e.c.com):"—"}),h("td",{class:"num",text:av?pct(av.m):"—"}),tdS,tdB))});
+  if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"10",class:"muted",text:S.acoesMsg||"Nenhuma ação nesta seleção."})));
+}
+["lCanal","lSit"].forEach(function(id){$(id).addEventListener("change",rAcoes)});$("lQ").addEventListener("input",rAcoes);
+// Banco com a mesma interface nos três ambientes: claude.ai, Apps Script (GitHub) ou só este navegador
+function dbDe(ler,gravar){ // ler(): {caminho: objeto}; gravar(caminho, objeto)
+  function snap(d){return {exists:d!=null,data:function(){return d},metadata:{fromCache:false}}}
+  return {doc:function(p){return {get:async function(){return snap((await ler())[p])},set:async function(v){await gravar(p,JSON.parse(JSON.stringify(v)))}}},
+    collection:function(c){return {get:async function(){var m=await ler(),docs=[];Object.keys(m).forEach(function(p){if(p.indexOf(c+"/")===0)docs.push(snap(m[p]))});return {docs:docs,metadata:{fromCache:false}}}}}};
+}
+function dbRemoto(url){
+  var cache=null,quando=0,pedido=null;
+  async function ler(){if(cache&&Date.now()-quando<2500)return cache;if(!pedido)pedido=fetch(url+(url.indexOf("?")<0?"?":"&")+"a=all&_="+Date.now()).then(function(r){return r.json()}).then(function(j){var m={};(j.rows||[]).forEach(function(r){try{m[String(r[0])]=JSON.parse(r[1])}catch(e){}});cache=m;quando=Date.now();pedido=null;return m},function(e){pedido=null;throw e});return pedido}
+  async function gravar(p,v){var r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({a:"set",p:p,v:v})}),j=await r.json();if(!j||!j.ok)throw new Error((j&&j.erro)||"gravação recusada");if(cache)cache[p]=v}
+  return dbDe(ler,gravar);
+}
+function dbLocal(){
+  function ler(){try{return Promise.resolve(JSON.parse(localStorage.getItem("precificacao-db")||"{}"))}catch(e){return Promise.resolve({})}}
+  async function gravar(p,v){var m=await ler();m[p]=v;localStorage.setItem("precificacao-db",JSON.stringify(m))}
+  return dbDe(ler,gravar);
+}
+function noClaude(){return !!(window.claude&&window.claude.use)}
+function pegaDb(){if(!S.dbP)S.dbP=(async function(){
+  if(noClaude()){try{return await window.claude.use("db")}catch(e){return null}}
+  if(CFG.backend)return dbRemoto(CFG.backend);
+  S.soLocal=true;try{$("stSync").textContent="Gravação compartilhada ainda não configurada: as alterações ficam só neste navegador."}catch(e){}return dbLocal()})();return S.dbP}
+// Lê tudo o que os usuários gravaram no sistema (ações, parâmetros, ajustes por SKU, categorias).
+// Roda ao abrir e a cada 20 segundos, para que a alteração de um usuário apareça para os outros sem recarregar.
+var sincronizando=false,pendRender=false;
+var ultimaTecla=0;["keydown","input","change"].forEach(function(t){document.addEventListener(t,function(){ultimaTecla=Date.now()},true)});
+// só segura o redesenho se a pessoa mexeu em algum campo nos últimos 8 segundos
+function digitando(){var a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.id!=="q"&&a.id!=="quem"&&Date.now()-ultimaTecla<8000)}
+function redesenha(){
+  if(digitando()){pendRender=true;return}pendRender=false;
+  var v=(location.hash||"").replace("#","");rCalc();if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="parametros")rPar();
+}
+async function carregaAcoes(primeira){
+  if(sincronizando)return;sincronizando=true;
+  try{
+    var db=await pegaDb();
+    if(!db){if(primeira){S.acoesMsg="O cadastro de ações não está disponível nesta visualização. Abra a página no claude.ai.";$("btGravar").disabled=true;rAcoes()}return}
+    var antes=JSON.stringify([S.acoes,S.ed,S.edImp,S.aj,S.catSku,S.catMarca]);
+    try{var sn=await db.collection("acoes").get(),l=[];(sn.docs||[]).forEach(function(d){var x=d.data();if(x&&x.id&&x.sku&&x.ch)l.push({id:String(x.id),nome:String(x.nome||""),ch:String(x.ch),sku:String(x.sku),preco:num(x.preco),ini:String(x.ini||""),fim:String(x.fim||""),obs:String(x.obs||""),t:num(x.t)||0,del:!!x.del})});
+      l.sort(function(a,b){return a.id<b.id?-1:1});S.acoes=l;S.acoesMsg="";$("btGravar").disabled=false}
+    catch(e){if(primeira)S.acoesMsg="Não foi possível ler as ações gravadas agora ("+((e&&e.message)||"erro")+")."}
+    try{var cd=await db.doc("config/comissoes").get();
+      if(!digitandoPar()){var cf={},ci={};if(cd&&cd.exists){var cj=JSON.parse(cd.data().j||"{}");Object.keys(cj).sort().forEach(function(nome){var o=cj[nome],q={},tem=false;if(!o||typeof o!=="object")return;COLS.forEach(function(cl){var v=num(o[cl[0]]);if(v!=null){q[cl[0]]=v;tem=true}});if(tem)cf[String(nome)]=q});
+          var ij=JSON.parse(cd.data().imp||"{}");Object.keys(ij).sort().forEach(function(nome){var v=num(ij[nome]);if(v!=null&&v>=0&&v<1)ci[String(nome)]=v})}S.ed=cf;S.edImp=ci}
+      var as=await db.collection("ajustes").get(),aj={},lidos=[];(as.docs||[]).forEach(function(d){var x=d.data();if(x&&x.ch&&x.sku&&!x.del)lidos.push({ch:String(x.ch),sku:String(x.sku),com:num(x.com),bm:num(x.bm),bs:num(x.bs),fr:num(x.fr),ac:num(x.ac),pp:num(x.pp),rb:num(x.rb),vb:num(x.vb)})});
+      lidos.sort(function(a,b){return chaveAj(a.ch,a.sku)<chaveAj(b.ch,b.sku)?-1:1}).forEach(function(a){aj[chaveAj(a.ch,a.sku)]=a});
+      Object.keys(S.pend).forEach(function(c){if(Date.now()-S.pend[c]>60000){delete S.pend[c];return}if(S.aj[c])aj[c]=S.aj[c];else delete aj[c]}); // o que está sendo editado nesta tela não é sobrescrito
+      S.aj=aj;
+      var cs=await db.collection("catsku").get(),cm={},ck=[];(cs.docs||[]).forEach(function(d){var x=d.data();if(x&&x.sku&&x.cat&&CAT[x.cat])ck.push([String(x.sku),String(x.cat)])});ck.sort().forEach(function(x){cm[x[0]]=x[1]});S.catSku=cm;
+      var cmd=await db.doc("config/catmarca").get(),mm={};if(cmd&&cmd.exists){var mj=JSON.parse(cmd.data().j||"{}");Object.keys(mj).sort().forEach(function(m){if(CAT[mj[m]])mm[String(m)]=String(mj[m])})}S.catMarca=mm}
+    catch(e2){if(primeira)aviso("Os parâmetros editados e os ajustes por SKU não puderam ser lidos agora; o sistema está usando negociação e planilha.")}
+    try{var nh=S.mud.length;await carregaHist(db);if(S.mud.length!==nh&&(location.hash||"")==="#historico"&&!digitando())rHist()}catch(e3){}
+    if(primeira||antes!==JSON.stringify([S.acoes,S.ed,S.edImp,S.aj,S.catSku,S.catMarca]))redesenha();
+  }finally{sincronizando=false}
+}
+function digitandoPar(){var a=document.activeElement;return !!(a&&a.closest&&(a.closest("#tPar")||a.closest("#tImp")))}
+setInterval(function(){if(document.hidden)return;carregaAcoes(false)},20000);
+setInterval(function(){if(pendRender&&!digitando())redesenha()},3000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)carregaAcoes(false)});
+document.addEventListener("focusout",function(){setTimeout(function(){if(pendRender&&!digitando())redesenha()},300)});
+async function excluirAcao(a,bt){
+  var db=await pegaDb();if(!db)return;bt.disabled=true;
+  try{await db.doc("acoes/"+a.id).set({id:a.id,nome:a.nome,ch:a.ch,sku:a.sku,preco:a.preco,ini:a.ini,fim:a.fim,obs:a.obs,t:a.t,del:true,tDel:Date.now()});a.del=true;registra([{sku:a.sku,ch:a.ch,campo:"Ação excluída: "+a.nome,de:a.preco,para:null}])}
+  catch(e){$("aPrev").textContent="Não foi possível excluir a ação ("+((e&&e.message)||"sem permissão de edição")+")."}
+  rAcoes();rCalc();
+}
+$("fNova").addEventListener("submit",async function(ev){
+  ev.preventDefault();var el=$("aPrev"),sku=$("aSku").value.trim().toUpperCase(),ch=$("aCanal").value,nome=$("aNome").value.trim(),P=num($("aPreco").value),ini=$("aIni").value,fim=$("aFim").value;
+  if(!sku||!ch||!nome||!(P>0)||!ini||!fim){el.textContent="Preencha SKU, canal, nome, preço, início e fim.";return}
+  if(fim<ini){el.textContent="A data de fim é anterior ao início.";return}
+  if(!produtoDe(sku)){el.textContent="SKU "+sku+" não está na planilha de preços; confira o código antes de gravar.";return}
+  var db=await pegaDb();if(!db){el.textContent="O cadastro de ações não está disponível nesta visualização.";return}
+  var a={id:"a"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),nome:nome,ch:ch,sku:sku,preco:Math.round(P*100)/100,ini:ini,fim:fim,obs:$("aObs").value.trim(),t:Date.now(),del:false},bt=$("btGravar");
+  bt.disabled=true;
+  try{await db.doc("acoes/"+a.id).set(a);S.acoes.push(a);registra([{sku:a.sku,ch:a.ch,campo:"Ação criada: "+a.nome+" ("+dBR(a.ini)+" a "+dBR(a.fim)+")",de:null,para:a.preco}]);var av=avalia(a,hojeISO());
+    el.textContent="Ação "+nome+" gravada para "+sku+"."+(av&&av.cl==="bad"?" Atenção: "+av.t.toLowerCase()+" (margem "+pct(av.m)+").":"")+(conflito(a)?" Existe outra ação deste SKU e canal no mesmo período; as duas ficam visíveis.":"");
+    $("aPreco").value="";$("aNome").value="";$("aObs").value=""}
+  catch(e){el.textContent="Não foi possível gravar a ação ("+((e&&e.message)||"sem permissão de edição")+"). Nada foi salvo."}
+  bt.disabled=false;rAcoes();rCalc();
+});
+
+/* ---------- ajustes por SKU e padrões por canal ---------- */
+function idAj(ch,l){return ch+"_"+String(l).replace(/[^A-Za-z0-9-]/g,"_")}
+async function salvaAjuste(ch,l,v,msg){
+  var chave=chaveAj(ch,l),ant=S.aj[chave]||null,n=null;
+  if(v){n={ch:ch,sku:l};CAMPOS.forEach(function(c){n[c]=(c in v)?v[c]:(ant&&ant[c]!=null?ant[c]:null)});if(CAMPOS.every(function(c){return n[c]==null}))n=null}
+  if(n&&(nz(n.com)>=1||nz(n.bm)+nz(n.bs)>=1)){msg.textContent="Percentual fora da faixa; nada foi salvo.";return}
+  if(n)S.aj[chave]=n;else delete S.aj[chave];
+  var ok=await gravaAj(ch,l);
+  if(!ok){if(ant)S.aj[chave]=ant;else delete S.aj[chave];msg.textContent="Não foi possível gravar (sem permissão de edição ou gravação indisponível). Nada foi salvo.";return}
+  var reg=[];CAMPOS.forEach(function(c){var a=ant?ant[c]:null,b=n?n[c]:null;if((a==null)!==(b==null)||(a!=null&&Math.abs(a-b)>1e-9))reg.push({sku:l,ch:ch,campo:c,de:a,para:b})});registra(reg);
+  S.edit=null;rCalc();rPar();
+}
+function fmtCel(v,ehPct){return v==null?"":(ehPct?v*100:v).toLocaleString("pt-BR",{maximumFractionDigits:2,useGrouping:false})}
+async function salvaCat(sku,cat){
+  var msg=$("calcMsg"),db=await pegaDb();if(!db){msg.textContent="A gravação não está disponível nesta visualização.";return}
+  try{await db.doc("catsku/"+String(sku).replace(/[^A-Za-z0-9-]/g,"_")).set({sku:sku,cat:cat||"",t:Date.now()});if(cat)S.catSku[sku]=cat;else delete S.catSku[sku];
+    msg.textContent=cat?"Categoria de "+sku+" no Meli: "+cat+".":"Categoria de "+sku+" removida; vale a origem automática ou a planilha.";S.sim={};rCalc()}
+  catch(e){msg.textContent="Não foi possível gravar a categoria ("+((e&&e.message)||"sem permissão de edição")+")."}
+}
+async function salvaCatMarca(marca,cat){
+  var msg=$("calcMsg"),db=await pegaDb();if(!db){msg.textContent="A gravação não está disponível nesta visualização.";return}
+  var novo={},m;for(m in S.catMarca)novo[m]=S.catMarca[m];if(cat)novo[marca]=cat;else delete novo[marca];
+  try{await db.doc("config/catmarca").set({j:JSON.stringify(novo),t:Date.now()});S.catMarca=novo;
+    msg.textContent=cat?"Marca "+marca+" definida como "+cat+" no Meli.":"Categoria da marca "+marca+" removida.";S.sim={};rCalc();if(S.parOk)rCfg()}
+  catch(e){msg.textContent="Não foi possível gravar a categoria da marca ("+((e&&e.message)||"sem permissão de edição")+")."}
+}
+function rCfg(){
+  var th=$("tPar").tHead,tb=$("tPar").tBodies[0],ta=$("tAj").tBodies[0];limpa(th);limpa(tb);limpa(ta);
+  if(!S.par||S.par.length<2){tb.appendChild(h("tr",null,h("td",{class:"muted",text:"Carrega junto com a planilha."})))}
+  else{var H=S.par[0]||[],cab=h("tr",null,h("th",{text:String(H[0]||"Canal")}),h("th",{class:"num",text:String(H[1]||"Comissão total")}));
+    [H[2],H[3],H[4],H[5],H[6],H[7],"PIX/boleto: canal","PIX/boleto: Sanbox",H[8]].forEach(function(t){cab.appendChild(h("th",{class:"num",text:String(t||"")+" "}))});th.appendChild(cab);
+    S.par.slice(1).forEach(function(r){var nome=chaveLinha(r);if(!nome)return;var sh=linhaPar(nome)||{},ed=S.ed[nome]||{};
+      var C=ed.c!=null?ed.c:sh.c,D=ed.d!=null?ed.d:sh.d,tr=h("tr",{"data-l":nome},h("td",{class:"canal",text:String(r[0]).trim()}),h("td",{class:"num",text:C==null&&sh.b==null?"":fmtCel(totalDe(sh,C,D),1)+"%"}));
+      COLS.forEach(function(cl){var v=ed[cl[0]]!=null?ed[cl[0]]:sh[cl[0]],inp=h("input",{type:"text",inputmode:"decimal","data-c":cl[0],value:fmtCel(v,cl[2]),"aria-label":cl[0]+" "+nome});
+        if(ed[cl[0]]!=null){inp.className="edt";inp.title="Planilha: "+(sh[cl[0]]==null?"em branco":fmtCel(sh[cl[0]],cl[2]))}
+        if(cl[1]<0)inp.placeholder="por SKU";tr.appendChild(h("td",{class:"num"},inp,cl[2]?h("span",{class:"muted",text:" %"}):h("span",{class:"muted",style:"visibility:hidden",text:" %"})))});
+      tb.appendChild(tr)})}
+  quebraTitulos();
+  var ks=Object.keys(S.aj).sort();
+  ks.forEach(function(key){var a=S.aj[key],p=produtoDe(a.sku),k=chDe(a.ch),bt=h("button",{type:"button",class:"mini",text:"Limpar"}),ms=h("span");
+    bt.addEventListener("click",function(){salvaAjuste(a.ch,a.sku,null,ms)});
+    ta.appendChild(h("tr",null,h("td",{text:a.sku}),h("td",{text:p?p.nome:""}),h("td",{text:k?k.nome:a.ch}),h("td",{class:"num",text:a.com==null?"—":pct(a.com)}),h("td",{class:"num",text:a.bm==null?"—":pct(a.bm)}),h("td",{class:"num",text:a.bs==null?"—":pct(a.bs)}),h("td",{class:"num",text:a.fr==null?"—":fmt(a.fr)}),h("td",{class:"num",text:a.ac==null?"—":fmt(a.ac)}),h("td",null,bt,ms)))});
+  var tm=$("tCatM").tBodies[0],cont={},comCat={};limpa(tm);
+  S.skus.forEach(function(x){if(!x.marca)return;cont[x.marca]=(cont[x.marca]||0)+1;if(catDe(x))comCat[x.marca]=(comCat[x.marca]||0)+1});
+  Object.keys(cont).sort().forEach(function(m){var sl=h("select",{"aria-label":"Categoria da marca "+m,style:"font:inherit;font-size:13px;border:1px solid var(--line-strong);border-radius:6px;padding:3px 6px;background:var(--surface);color:var(--ink)"},h("option",{value:"",text:"Não definida"}));
+    Object.keys(CAT).forEach(function(c){sl.appendChild(h("option",{value:c,text:c}))});sl.value=S.catMarca[m]||"";sl.addEventListener("change",function(){salvaCatMarca(m,sl.value).then(function(){$("cfgMsg").textContent=$("calcMsg").textContent})});
+    tm.appendChild(h("tr",null,h("td",{class:"canal",text:m}),h("td",null,sl),h("td",{class:"num",text:String(cont[m])}),h("td",{class:"num",text:String(comCat[m]||0)})))});
+  if(!ks.length)ta.appendChild(h("tr",null,h("td",{colspan:"9",class:"muted",text:"Nenhum SKU com ajuste próprio. Use o botão Ajustar na calculadora."})));
+}
+async function gravaPar(novo,texto,imp){
+  var m=$("cfgMsg"),db=await pegaDb();function diz(t){m.textContent=t;$("impMsg").textContent=t}
+  if(!db){diz("A gravação não está disponível nesta visualização.");return}
+  try{await db.doc("config/comissoes").set({j:JSON.stringify(novo),imp:JSON.stringify(imp||{}),t:Date.now()});var NC={c:"Comissão %",d:"Outros custos %",e:"Margem padrão",f:"Margem mínima",g:"Comissão sobre frete %",h:"Comissão não pagas %",pm:"PIX/boleto canal %",ps:"PIX/boleto Sanbox %",i:"Boleto desconto %"},reg=[],nomes={};
+    Object.keys(S.ed).concat(Object.keys(novo)).forEach(function(n){nomes[n]=1});
+    Object.keys(nomes).forEach(function(n){var a=S.ed[n]||{},b=novo[n]||{};COLS.forEach(function(cl){var x=a[cl[0]],y=b[cl[0]];if((x==null)!==(y==null)||(x!=null&&Math.abs(x-y)>1e-9))reg.push({sku:"",ch:n,campo:"Parâmetro do canal: "+NC[cl[0]],de:x==null?null:x,para:y==null?null:y})})});
+    var im=imp||{},ni={};Object.keys(S.edImp).concat(Object.keys(im)).forEach(function(n){ni[n]=1});
+    Object.keys(ni).forEach(function(n){var x=S.edImp[n],y=im[n];if((x==null)!==(y==null)||(x!=null&&Math.abs(x-y)>1e-9))reg.push({sku:"",ch:"todos",campo:"Imposto "+n+" %",de:x==null?null:x,para:y==null?null:y})});
+    registra(reg);S.ed=novo;S.edImp=imp||{};$("impMsg").textContent=m.textContent=texto+" às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+".";S.sim={};rCfg();rCalc()}
+  catch(e){diz("Não foi possível salvar ("+((e&&e.message)||"sem permissão de edição")+"). Nada foi salvo.")}
+}
+$("btImp").addEventListener("click",function(){$("btPar").click()});
+["tPar","tImp"].forEach(function(id){$(id).addEventListener("change",function(ev){if(ev.target&&ev.target.tagName==="INPUT")$("btPar").click()})});
+$("btPar").addEventListener("click",function(){
+  var novo={},ruim=null;
+  Array.prototype.forEach.call($("tPar").tBodies[0].rows,function(tr){var nome=tr.getAttribute("data-l");if(!nome)return;var sh=linhaPar(nome)||{},o={},tem=false;
+    Array.prototype.forEach.call(tr.querySelectorAll("input"),function(inp){var c=inp.getAttribute("data-c"),ehPct=c!=="e"&&c!=="f",t=String(inp.value).trim(),v=t?(ehPct?pctIn(t):num(t)):null;
+      if(t&&(v==null||v<0||(ehPct?v>=1:v>=100))){ruim=nome+" ("+t+")";return}
+      if(v!=null&&(sh[c]==null||Math.abs(v-sh[c])>1e-9)){o[c]=v;tem=true}});
+    if(tem)novo[nome]=o});
+  var imp={};Array.prototype.forEach.call($("tImp").tBodies[0].querySelectorAll("input"),function(inp){var nome=inp.getAttribute("data-l"),t=String(inp.value).trim(),v=t?pctIn(t):null,pl=null;
+    (S.imp||[]).forEach(function(r){if(chaveLinha(r)===nome)pl=num(r[1])});
+    if(t&&(v==null||v>=1)){ruim=nome+" ("+t+")";return}
+    if(v!=null&&(pl==null||Math.abs(v-pl)>1e-9))imp[nome]=v});
+  if(ruim){$("cfgMsg").textContent=$("impMsg").textContent="Valor inválido em "+ruim+"; nada foi salvo.";return}
+  gravaPar(novo,"Alterações salvas",imp);
+});
+$("btParReset").addEventListener("click",function(){var b=$("btParReset");if(!b.getAttribute("data-ok")){b.setAttribute("data-ok","1");b.textContent="Confirmar: apagar todas as edições";return}b.removeAttribute("data-ok");b.textContent="Voltar tudo para a planilha";gravaPar({},"Edições apagadas; valendo a planilha desde",{})});
+function hsh(str){var h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(var i=0;i<str.length;i++){var ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function destrava(){$("parTrava").hidden=S.parOk;$("parConteudo").hidden=!S.parOk}
+try{if(sessionStorage.getItem("parOk")==="1")S.parOk=true}catch(e){}
+$("parTrava").addEventListener("submit",function(ev){ev.preventDefault();
+  if(hsh("sanbox-par:"+String($("parSenha").value).trim())==="464a37zkna"){S.parOk=true;try{sessionStorage.setItem("parOk","1")}catch(e){}$("parSenha").value="";$("parMsg").textContent="";destrava();rPar()}
+  else{$("parMsg").textContent="Senha incorreta.";$("parSenha").select()}
+});
+
+/* ---------- registro de alterações ---------- */
+function quem(){try{return String($("quem").value||"").trim().slice(0,40)}catch(e){return ""}}
+// Cada alteração gravada no sistema vira uma linha do histórico: o que mudou, de quanto para quanto, quando e por quem
+function registra(lista){
+  lista=(lista||[]).filter(Boolean);if(!lista.length)return;var t=Date.now(),q=quem(),nomeCh={};CH.forEach(function(k){nomeCh[k.id]=k.nome});
+  var linhas=lista.map(function(x){var p=x.sku?produtoDe(x.sku):null;return [x.sku||"",p?p.marca||"":"",x.ch||"",x.campo||"",x.de==null?null:x.de,x.para==null?null:x.para]});
+  linhas.forEach(function(r){var p=r[0]?produtoDe(r[0]):null;S.mud.unshift({t:t,sku:r[0],marca:r[1],ch:r[2],campo:r[3],de:r[4],para:r[5],q:q,nome:p?p.nome:"",canal:nomeCh[r[2]]||r[2]})});
+  if((location.hash||"")==="#historico")rHist();
+  pegaDb().then(function(db){if(db)return db.doc("alter/"+t.toString(36)+Math.floor(Math.random()*1e6).toString(36)).set({t:t,q:q,j:JSON.stringify(linhas)})}).catch(function(){});
+}
+async function carregaHist(db){
+  var todas=[],nomeCh={};CH.forEach(function(k){nomeCh[k.id]=k.nome});
+  var ms=await db.collection("mudancas").get();
+  (ms.docs||[]).forEach(function(d){var x=d.data();if(!x||!x.j)return;try{JSON.parse(x.j).forEach(function(r){todas.push({t:x.t,sku:String(r[0]),marca:String(r[1]||""),ch:String(r[2]),campo:"planilha",de:num(r[3]),para:num(r[4]),q:""})})}catch(e){}});
+  var as=await db.collection("alter").get();
+  (as.docs||[]).forEach(function(d){var x=d.data();if(!x||!x.j)return;try{JSON.parse(x.j).forEach(function(r){todas.push({t:num(x.t)||0,sku:String(r[0]||""),marca:String(r[1]||""),ch:String(r[2]||""),campo:String(r[3]||""),de:r[4]==null?null:num(r[4]),para:r[5]==null?null:num(r[5]),q:String(x.q||"")})})}catch(e){}});
+  todas.sort(function(a,b){return b.t-a.t});S.ult={};
+  todas.forEach(function(m){var s=m.sku?produtoDe(m.sku):null;m.nome=s?s.nome:"";m.canal=nomeCh[m.ch]||m.ch;var key=m.sku+"|"+m.ch;if((m.campo==="planilha"||m.campo==="pp")&&!S.ult[key])S.ult[key]=m});
+  S.mud=todas;
+}
+
+/* ---------- histórico ---------- */
+function rHist(){
+  var ma=$("hMarca").value,ca=$("hCanal").value,q=norm($("hQ").value.trim()),tb=$("tHist").tBodies[0];limpa(tb);
+  var l=S.mud.filter(function(m){return (!ma||m.marca===ma)&&(!ca||m.ch===ca)&&(!q||norm(m.sku+" "+m.nome+" "+m.campo+" "+m.q).indexOf(q)>=0)}).slice(0,500);
+  l.forEach(function(m){var ehP=!!EHPCT[m.campo]||/%$/.test(m.campo),f=function(v){return v==null?"—":ehP?pct(v):fmt(v)},v=(!ehP&&m.de>0&&m.para!=null)?(m.para-m.de)/m.de:null;
+    tb.appendChild(h("tr",null,h("td",{text:new Date(m.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}),h("td",{class:"num",style:"text-align:left",text:m.sku||"—"}),h("td",{text:m.nome||""}),h("td",{text:m.marca||""}),h("td",{text:m.canal||""}),
+      h("td",{text:m.campo==="planilha"?"Preço praticado (planilha)":ROT[m.campo]||m.campo}),h("td",{class:"num",text:f(m.de)}),h("td",{class:"num",text:f(m.para)}),h("td",{class:"num"},v==null?"—":h("span",{class:"pill "+(v<0?"bad":"good"),text:(v>0?"+":"")+pct(v)})),h("td",{text:m.q||""})))});
+  if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"10",class:"muted",text:S.histMsg||"Nenhuma alteração registrada ainda."})));
+}
+["hMarca","hCanal"].forEach(function(id){$(id).addEventListener("change",rHist)});$("hQ").addEventListener("input",rHist);
+
+async function historico(){
+  var db=await pegaDb();
+  if(!db){S.histMsg="O registro de histórico não está disponível nesta visualização.";rHist();return}
+  try{
+    var snap=await db.collection("snap").get();
+    var cache=snap&&snap.metadata&&snap.metadata.fromCache;
+    var guard={},qtd=0;(snap.docs||[]).forEach(function(d){var x=d.data();if(x&&x.id&&x.j){try{guard[x.id]=JSON.parse(x.j);qtd++}catch(e){}}});
+    var agora=Date.now(),novo={},sujo={},mud=[],primeira=qtd===0;
+    S.skus.forEach(function(s){
+      var b=balde(s.sku),ant=(guard[b]||{})[s.sku],atual=CH.map(function(k){var c=s.ch[k.id];return c&&c.prat!=null?Math.round(c.prat*100)/100:null});
+      if(ant){for(var i=0;i<CH.length;i++){var a=ant[i],n=atual[i];if(n==null){atual[i]=a==null?null:a;continue}
+        if(a==null||Math.abs(a-n)>=0.005){sujo[b]=1;if(a!=null)mud.push([s.sku,s.marca||"",CH[i].id,a,n])}}}
+      else sujo[b]=1;
+      (novo[b]||(novo[b]={}))[s.sku]=atual;
+    });
+    if(!cache){
+      // mantém SKUs que saíram da planilha
+      Object.keys(guard).forEach(function(b){Object.keys(guard[b]).forEach(function(sku){if(!(novo[b]||(novo[b]={}))[sku])novo[b][sku]=guard[b][sku]})});
+      var bs=Object.keys(sujo);
+      for(var i=0;i<bs.length;i++) await db.doc("snap/"+bs[i]).set({id:bs[i],t:agora,j:JSON.stringify(novo[bs[i]])});
+      for(var j=0;j<mud.length;j+=400) await db.doc("mudancas/"+agora+"-"+(j/400)).set({t:agora,j:JSON.stringify(mud.slice(j,j+400))});
+      if(primeira) await db.doc("meta/base").set({t:agora});
+    }
+    await carregaHist(db);
+    var base=null;try{var bd=await db.doc("meta/base").get();if(bd&&bd.exists)base=bd.data().t}catch(e){}
+    $("hNota").textContent="A planilha não guarda preços antigos. O histórico é montado aqui desde "+(base?dataCurta(base):"hoje")+": a cada abertura o sistema compara o preço praticado de cada SKU e canal com a última leitura e registra o que mudou. A data é a da detecção, não a da edição na planilha."+(mud.length&&!cache?" Nesta abertura foram registradas "+mud.length+" alterações.":"");
+    S.histMsg=primeira?"Primeira leitura gravada agora como base. As alterações aparecem a partir da próxima mudança de preço.":"";
+  }catch(e){S.histMsg="Não foi possível ler ou gravar o histórico agora ("+((e&&e.message)||"erro")+"). A calculadora e a tabela não dependem dele."}
+  rHist();if(location.hash==="#tabela")rTab();
+}
+
+/* ---------- parâmetros ---------- */
+function rPar(){
+  destrava();if(!S.parOk)return;
+  var ti=$("tImp").tBodies[0],tf=$("tFontes").tBodies[0];limpa(ti);limpa(tf);
+  NEG.forEach(function(g){var inf=S.negInfo[g.ch],hoje=hojeISO(),nv=0,m=S.neg[g.ch]||{};Object.keys(m).forEach(function(l){if(vigenteEm(m[l],hoje))nv++});
+    tf.appendChild(h("tr",null,h("td",{class:"canal",text:g.nome}),h("td",null,h("a",{href:"https://docs.google.com/spreadsheets/d/"+g.sid+"/edit",text:g.titulo+", aba Histórico"})),h("td",{class:"num",text:inf?(inf.erro?"não lida":String(inf.n)):"—"}),h("td",{class:"num",text:inf&&!inf.erro?String(nv):"—"})))});
+  tf.appendChild(h("tr",null,h("td",{class:"canal",text:"Produtos, preço de compra, categoria e estoque"}),h("td",null,h("a",{href:"https://docs.google.com/spreadsheets/d/"+KD.sid+"/edit",text:KD.titulo+", abas tinyerp_produtos e tinyerp_estoque_produto"})),h("td",{class:"num",text:S.kdInfo?(S.kdInfo.erro?"não lida":String(S.kdInfo.n)):"—"}),h("td",{class:"num",text:S.kdInfo&&!S.kdInfo.erro?S.kdInfo.novos+" novos · "+S.kdInfo.precos+" com preço de compra diferente":"—"})));
+  tf.appendChild(h("tr",null,h("td",{class:"canal",text:"Fretes (Meli, Casas Bahia, Amazon)"}),h("td",null,h("a",{href:"https://docs.google.com/spreadsheets/d/"+PC.sid+"/edit",text:PC.titulo+", aba Todos os Produtos"})),h("td",{class:"num",text:S.pcInfo?(S.pcInfo.erro?"não lida":String(S.pcInfo.n)):"—"}),h("td",{class:"num",text:"—"})));
+  rCfg();
+  (S.imp||[]).forEach(function(r){if(!r||!String(r[0]||"").trim())return;var nome=chaveLinha(r),pl=num(r[1]),ed=S.edImp[nome],inp=h("input",{type:"text",inputmode:"decimal","data-l":nome,value:fmtCel(ed!=null?ed:pl,1),"aria-label":nome});
+    if(ed!=null){inp.className="edt";inp.title="Planilha: "+(pl==null?"em branco":fmtCel(pl,1)+"%")}
+    ti.appendChild(h("tr",null,h("td",{class:"canal",text:String(r[0]).trim()}),h("td",{class:"num"},inp,h("span",{class:"muted",text:" %"}))))});
+}
+
+/* ---------- leitura ao vivo ---------- */
+function msgErro(e){
+  var c=e&&e.code,srv="Google Sheets";
+  if(c==="needs_reauth")return "A conexão com o "+srv+" expirou. Reconecte em claude.ai, Configurações, Conectores, e clique em Atualizar da planilha.";
+  if(c==="server_not_connected"||c==="selection_required")return "O conector "+srv+" não está ativo para este usuário. Adicione-o em claude.ai, Configurações, Conectores.";
+  if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required"||c==="blocked_by_policy")return "Esta página não recebeu permissão para ler o "+srv+". Clique em Atualizar da planilha e autorize a leitura.";
+  if(c==="not_granted"||c==="capability_disabled"||c==="capability_removed"||c==="held_export")return "A leitura ao vivo não está disponível nesta visualização. Abra a página dentro do claude.ai.";
+  if(c==="tool_error")return "O Google Sheets recusou a leitura: "+((e&&e.message)||"erro")+". Confira se você tem acesso à Planilha de Preços - SANBOX.";
+  if(c==="sem_link")return "O Google recusou a leitura da planilha "+(NOMES[e.sid]||e.sid)+". Fora do claude.ai ela precisa estar compartilhada como \"qualquer pessoa com o link: leitor\". Depois de compartilhar, clique em Atualizar da planilha.";
+  if(c==="rede"||c==="api")return "Não foi possível falar com o Google Sheets agora"+(e.message?" ("+e.message+")":"")+". Tente Atualizar da planilha em instantes.";
+  if(c==="formato")return "A resposta do Google Sheets veio em um formato inesperado; nada foi carregado.";
+  return "Não foi possível ler a planilha agora ("+(c||"erro")+"). Tente Atualizar da planilha em instantes.";
+}
+var NOMES={};NOMES[SID]="Planilha de Preços - SANBOX";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
+function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
+var carregando=false;
+async function carregar(refresh){
+  if(carregando)return;carregando=true;aviso("");
+  status("load","Conectando","Abrindo o conector Google Sheets…");
+  try{
+    var mcp=null;try{mcp=window.claude&&window.claude.use?await window.claude.use("mcp"):null}catch(e){}
+    var viaApi=!mcp&&!noClaude()&&!!(CFG.backend||CFG.sheetsKey);
+    if(!mcp&&!noClaude()&&!viaApi){status("warn","Exemplo","Falta configurar a leitura das planilhas.");aviso("Esta cópia está fora do claude.ai e ainda não tem a leitura das planilhas configurada, então só o produto de exemplo (TI1412, valores de 08/12/2026) aparece.");return}
+    if(!mcp&&!viaApi){status("warn","Exemplo","Leitura ao vivo indisponível aqui.");aviso("A leitura ao vivo da planilha não está disponível nesta visualização. Abra a página no claude.ai com o conector Google Sheets ativo. Por enquanto só o produto de exemplo (TI1412, valores de 08/12/2026) aparece.");return}
+    var opt={cache:{staleTime:300000,gcTime:3600000}};if(refresh)opt.cache.refresh=true;
+    var feitos=0,total=0;
+    async function gv(range,sid){
+      if(viaApi&&CFG.backend){var ub=CFG.backend+(CFG.backend.indexOf("?")<0?"?":"&")+"a=ler&doc="+encodeURIComponent(sid||SID)+"&range="+encodeURIComponent(range),rb,jb;
+        try{rb=await fetch(ub);jb=await rb.json()}catch(e){await espera(1500);try{rb=await fetch(ub);jb=await rb.json()}catch(e2){throw {code:"rede"}}}
+        if(!jb||jb.erro)throw {code:"api",sid:sid||SID,message:(NOMES[sid||SID]||"")+": "+((jb&&jb.erro)||"sem resposta")};
+        return Array.isArray(jb.values)?jb.values:[]}
+      if(viaApi){var u="https://sheets.googleapis.com/v4/spreadsheets/"+(sid||SID)+"/values/"+encodeURIComponent(range)+"?key="+CFG.sheetsKey,rs;
+        try{rs=await fetch(u)}catch(e){throw {code:"rede"}}
+        if(!rs.ok){var tx="";try{tx=((await rs.json()).error||{}).message||""}catch(e){}throw {code:rs.status===403||rs.status===404?"sem_link":"api",sid:sid||SID,message:tx}}
+        var pj=await rs.json();return Array.isArray(pj.values)?pj.values:[]}
+      var arg={spreadsheetId:sid||SID,range:range},r;try{r=await mcp.callTool("Google Sheets","get_values",arg,opt)}
+      catch(e){if(e&&e.retryable){await espera((e.retryAfterMs||1200)+Math.random()*800);r=await mcp.callTool("Google Sheets","get_values",arg,opt)}else throw e}
+      var p=r&&r.payload;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){p=null}}
+      if(!p||typeof p!=="object")throw {code:"formato"};
+      return Array.isArray(p.values)?p.values:[];
+    }
+    async function faixa(tab,c0,c1,s,e,grid){
+      try{var v=await gv(TAB[tab]+"!"+col(c0)+s+":"+col(c1)+e);
+        for(var i=0;i<v.length;i++){var row=grid[s-LINHA0+i]||(grid[s-LINHA0+i]=[]),src=v[i]||[];for(var j=0;j<src.length;j++)row[c0+j]=src[j]}}
+      catch(err){if(err&&err.code==="response_too_large"&&e>s){var m=Math.floor((s+e)/2);total++;await faixa(tab,c0,c1,s,m,grid);await faixa(tab,c0,c1,m+1,e,grid);return}throw err}
+      feitos++;status("load","Lendo planilha",feitos+" de "+total+" blocos");
+    }
+    var skuPv=await gv(TAB.pv+"!B"+LINHA0+":B"),skuMe=await gv(TAB.me+"!B"+LINHA0+":B");
+    if(!skuPv.length)throw {code:"formato"};
+    var g={pv:[],me:[]},n={pv:skuPv.length,me:skuMe.length},tarefas=[];
+    ["pv","me"].forEach(function(tab){BLOCOS[tab].forEach(function(b){for(var s=LINHA0;s<LINHA0+n[tab];s+=LOTE)(function(s){tarefas.push(function(){return faixa(tab,b[0],b[1],s,Math.min(s+LOTE-1,LINHA0+n[tab]-1),g[tab])})})(s)})});
+    total=tarefas.length;
+    var falha=null,idx=0;
+    async function operario(){while(idx<tarefas.length&&!falha){var t=tarefas[idx++];try{await t()}catch(e){falha=e}}}
+    await Promise.all([operario(),operario(),operario()]);
+    if(falha)throw falha;
+    try{S.par=await gv(TAB.cm+"!A3:I21");S.imp=await gv(TAB.cm+"!A24:B28")}catch(e){S.par=null}
+
+    var linhaMe={};skuMe.forEach(function(r,i){var k=String((r&&r[0])||"").trim();if(k&&linhaMe[k]==null)linhaMe[k]=i});
+    var skus=[],por={};
+    skuPv.forEach(function(r,i){
+      var sku=String((r&&r[0])||"").trim();if(!sku||sku==="SKU"||por[sku])return;
+      var a=g.pv[i]||[],m=linhaMe[sku]!=null?(g.me[linhaMe[sku]]||[]):null;
+      var s={sku:sku,nome:String(a[0]||"").trim(),marca:String(a[2]||"").trim(),compra:num(a[3]),desc:num(a[4]),F:num(a[5]),G:num(a[6]),I:num(a[8]),J:num(a[9]),K:num(a[10]),ch:{}};
+      CH.forEach(function(k){var src=k.tab==="pv"?a:m;if(!src)return;var o={},c;for(c in k.c)o[c]=num(src[k.c[c]]);s.ch[k.id]=o});
+      skus.push(s);por[sku]=s;
+    });
+    if(!skus.length)throw {code:"formato"};
+    var falhas=[];
+    try{var kH=await gv("tinyerp_produtos!H2:H",KD.sid),kC=await gv("tinyerp_produtos!C2:C",KD.sid),kY=await gv("tinyerp_produtos!Y2:AA",KD.sid),kP=await gv("tinyerp_produtos!AF2:AF",KD.sid),kS=await gv("tinyerp_produtos!AM2:AM",KD.sid);
+      var visto={},ref0=skus[0],nNovo=0,nPreco=0,nKd=0;if(!kH.length)throw {code:"formato"};
+      kH.forEach(function(r,i){var sku=String((r&&r[0])||"").trim();if(!sku||visto[sku])return;visto[sku]=1;nKd++;
+        var preco=numK((kP[i]||[])[0]),cat=catKondado((kC[i]||[])[0]),y=kY[i]||[],ativo=String((kS[i]||[])[0]||"A").trim()!=="I",x=por[sku];
+        if(x){if(cat)x.catKd=cat;if(preco>0&&(x.compra==null||Math.abs(preco-x.compra)>0.005)){x.compraPl=x.compra;x.compra=preco;x.F=preco*(1-nz(x.desc));x.G=x.F*(1-nz(x.J));x._custoKd=true;nPreco++}return}
+        if(!ativo||!(preco>0)||!S.par)return;
+        var n={sku:sku,nome:String(y[2]||"").trim(),marca:String(y[0]||"").trim(),compra:preco,desc:0,F:preco,I:ref0.I,J:ref0.J,K:ref0.K,ch:{},novo:true,catKd:cat};n.G=n.F*(1-nz(n.J));
+        CH.forEach(function(k){var c=canalNovo(k);if(c)n.ch[k.id]=c});
+        if(Object.keys(n.ch).length){skus.push(n);por[sku]=n;nNovo++}});
+      S.kdInfo={n:nKd,novos:nNovo,precos:nPreco}}
+    catch(e){S.kdInfo={erro:true};falhas.push("o cadastro de produtos do Kondado (SKUs novos, preço de compra e categoria)")}
+    try{var eL=await gv("tinyerp_estoque_produto!B2:D",KD.sid),est={};eL.forEach(function(r){var sku=String((r&&r[0])||"").trim();if(sku&&!est[sku]){var sd=numK(r[1]),rs=numK(r[2]);est[sku]={saldo:nz(sd),res:nz(rs)}}});S.est=est}catch(e){S.est={}}
+    S.skus=skus;S.porSku=por;S.vivo=true;
+    S.sel=por[S.sel.sku]||skus[0];S.sim={};
+    status("ok","Ao vivo",skus.length+" produtos"+(S.kdInfo&&S.kdInfo.novos?" ("+S.kdInfo.novos+" só no Kondado)":"")+" · lido às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+    preencheFiltros();rCalc();rTab();rPar();
+    historico();
+    // fretes da planilha de peso cúbico (se falhar, segue o frete da planilha de preços)
+    try{var pA=await gv(PC.aba+"!A2:A",PC.sid),pJ=await gv(PC.aba+"!J2:J",PC.sid),pO=await gv(PC.aba+"!O2:O",PC.sid),pVW=await gv(PC.aba+"!V2:W",PC.sid),pc={},nPc=0;
+      pA.forEach(function(r,i){var sk=String((r&&r[0])||"").trim().toUpperCase();if(!sk||pc[sk])return;var vw=pVW[i]||[];pc[sk]={ml:num((pJ[i]||[])[0]),amz:num((pO[i]||[])[0]),cb:num(vw[1]),cat:String(vw[0]||"").trim()};nPc++});
+      if(!nPc)throw {code:"formato"};S.pc=pc;S.pcInfo={n:nPc}}
+    catch(e){S.pcInfo={erro:true};falhas.push("os fretes da planilha de peso cúbico")}
+    rCalc();
+    var negCat={};
+    for(var gi=0;gi<NEG.length;gi++){var g=NEG[gi];
+      try{var linhas;
+        try{linhas=await gv(g.aba+"!A2:"+g.ult,g.sid)}
+        catch(e1){if(!e1||e1.code!=="response_too_large")throw e1;linhas=[];for(var st=2;st<20000;st+=300){var parte;try{parte=await gv(g.aba+"!A"+st+":"+g.ult+(st+299),g.sid)}catch(e2){if(linhas.length)break;throw e2}if(!parte.length)break;for(var pi=0;pi<parte.length;pi++)linhas[st-2+pi]=parte[pi]}}
+        var mapa={},bases={},nOk=0;
+        linhas.forEach(function(r,i){if(!r)return;var sku=String(r[g.m.sku]||"").trim().toUpperCase(),com=num(r[g.m.com]),di=dmy(r[g.m.ini]),df=dmy(r[g.m.fim]);if(!sku||com==null||!di||!df)return;
+          if(String(r[g.m.com]).indexOf("%")<0&&com>1)com=com/100;
+          var em=g.m.em!=null?dmy(r[g.m.em]):null,idx=("00000"+i).slice(-6);
+          (mapa[sku]||(mapa[sku]=[])).push({com:com,ini:di.d,fim:df.d,ord:(em?em.d+" "+em.t:di.d+" 00:00")+"|"+idx,ev:String(r[g.m.ev]||"").trim(),pm:g.m.pm!=null?num(r[g.m.pm]):null,ps:g.m.ps!=null?num(r[g.m.ps]):null,preco:g.m.preco!=null?num(r[g.m.preco])||null:null,pix:g.m.pix!=null?num(r[g.m.pix])||null:null,obs:String(r[g.m.obs]||"").trim()});
+          if(g.m.cat!=null){var cn=catNeg(r[g.m.cat]);if(cn){if(negCat[sku]==null)negCat[sku]=cn;else if(negCat[sku]!==cn)negCat[sku]=""}}
+          var b=base(sku);if(b!==sku&&por[b]){var bl=bases[b]||(bases[b]=[]);if(bl.indexOf(sku)<0)bl.push(sku)}nOk++});
+        S.neg[g.ch]=mapa;S.negBase[g.ch]=bases;S.negInfo[g.ch]={n:nOk};
+      }catch(e){S.negInfo[g.ch]={erro:true};falhas.push("a comissão negociada de "+g.nome)}
+    }
+    S.negCat=negCat;
+    if(falhas.length)aviso("Não foi possível ler agora: "+falhas.join("; ")+"."+(viaApi?" Fora do claude.ai, cada planilha precisa estar compartilhada como \"qualquer pessoa com o link: leitor\".":"")+" Nesses pontos o sistema está usando o que vem da planilha de preços. Confira se você tem acesso às planilhas e clique em Atualizar da planilha.");
+    rCalc();rPar();if((location.hash||"")==="#tabela")rTab();if((location.hash||"")==="#acoes")rAcoes();
+  }catch(e){
+    status("bad","Sem leitura",S.vivo?"Mantendo a última leitura.":"Mostrando o produto de exemplo.");aviso(msgErro(e),true);
+  }finally{carregando=false}
+}
+$("btAtualizar").addEventListener("click",function(){carregar(true)});
+
+/* ---------- títulos em duas linhas ---------- */
+// Quebra cada título longo no espaço mais próximo do meio; a coluna fica da largura da linha maior e nada é cortado
+function quebraTitulos(){
+  Array.prototype.forEach.call(document.querySelectorAll("th"),function(th){
+    if(th.getAttribute("data-q")||th.children.length)return;th.setAttribute("data-q","1");
+    var t=th.textContent.replace(/\s+/g," ").trim();if(t.length<13||t.indexOf(" ")<0)return;
+    var meio=t.length/2,melhor=-1;for(var i=0;i<t.length;i++)if(t.charAt(i)===" "&&(melhor<0||Math.abs(i-meio)<Math.abs(melhor-meio)))melhor=i;
+    th.textContent="";th.appendChild(document.createTextNode(t.slice(0,melhor)));th.appendChild(document.createElement("br"));th.appendChild(document.createTextNode(t.slice(melhor+1)));
+  });
+}
+
+/* ---------- navegação ---------- */
+function preencheFiltros(){var ms=marcas(),cs=CH.map(function(k){return [k.id,k.nome]});opcoes($("fMarca"),ms,"Todas as marcas");opcoes($("hMarca"),ms,"Todas as marcas");opcoes($("fCanal"),cs,"Todos os canais");opcoes($("hCanal"),cs,"Todos os canais");opcoes($("lCanal"),cs,"Todos os canais");opcoes($("aCanal"),cs,"Escolha o canal");opcoes($("cCanal"),[["ml","Mercado Livre (as 4 linhas)"]].concat(cs),"Todos os canais")}
+function rota(){
+  var v=(location.hash||"").replace("#","");if(["calculadora","tabela","acoes","historico","parametros"].indexOf(v)<0)v="calculadora";
+  Array.prototype.forEach.call(document.querySelectorAll(".view"),function(e){e.hidden=e.id!=="v-"+v});
+  Array.prototype.forEach.call(document.querySelectorAll(".tabs a"),function(a){if(a.getAttribute("data-v")===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="historico")rHist();if(v==="parametros")rPar();
+  quebraTitulos();
+}
+window.addEventListener("hashchange",rota);
+document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest(".busca"))$("sug").hidden=true});
+$("aIni").value=S.ref;$("aFim").value=S.ref;
+try{$("quem").value=localStorage.getItem("precificacao-quem")||""}catch(e){}
+$("quem").addEventListener("change",function(){try{localStorage.setItem("precificacao-quem",quem())}catch(e){}});
+preencheFiltros();rCalc();rota();carregar(false);carregaAcoes(true);
+})();
+</script>
+</body>
+</html>
