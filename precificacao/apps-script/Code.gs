@@ -27,41 +27,39 @@ function aba_() {
   return ss.getSheetByName('dados');
 }
 
-// Cópia rápida da última leitura de cada lote, guardada na aba "cache" da planilha de dados.
+// Cópia rápida da última leitura de cada lote, guardada na aba "copia" da planilha de dados.
 // A página abre por ela (1 a 2 segundos) e depois pede a leitura direta em segundo plano.
 function abaCopia_() {
   var ss = aba_().getParent();
-  return ss.getSheetByName('cache') || ss.insertSheet('cache');
+  return ss.getSheetByName('copia') || ss.insertSheet('copia');
+}
+function linhaCopia_(aba, chave) {
+  var achado = aba.getRange('A:A').createTextFinder(chave).matchEntireCell(true).matchCase(true).findNext();
+  return achado ? achado.getRow() : 0;
 }
 function copiaLer_(chave) {
   try {
-    var aba = abaCopia_(), n = aba.getLastRow();
-    if (!n) return null;
-    var chaves = aba.getRange(1, 1, n, 1).getValues();
-    for (var i = 0; i < n; i++) {
-      if (chaves[i][0] !== chave) continue;
-      var cab = aba.getRange(i + 1, 2, 1, 2).getValues()[0], partes = Number(cab[1]);
-      if (!partes) return null;
-      var pedacos = aba.getRange(i + 1, 4, 1, partes).getValues()[0];
-      return { quando: Number(cab[0]), texto: pedacos.map(function (x) { return String(x).slice(1); }).join('') };
-    }
+    var aba = abaCopia_(), linha = linhaCopia_(aba, chave);
+    if (!linha) return null;
+    var cab = aba.getRange(linha, 2, 1, 3).getValues()[0], partes = Number(cab[1]), tamanho = Number(cab[2]);
+    if (!partes || partes + 4 > aba.getMaxColumns()) return null;
+    var texto = aba.getRange(linha, 5, 1, partes).getValues()[0].map(function (x) { return String(x).slice(1); }).join('');
+    return texto.length === tamanho ? { quando: Number(cab[0]), texto: texto } : null;
   } catch (e) {}
   return null;
 }
 function copiaGravar_(chave, texto) {
   var trava = LockService.getScriptLock();
   try {
-    if (!trava.tryLock(15000)) return;
-    var aba = abaCopia_(), n = aba.getLastRow(), linha = n + 1;
-    if (n) {
-      var chaves = aba.getRange(1, 1, n, 1).getValues();
-      for (var i = 0; i < n; i++) if (chaves[i][0] === chave) { linha = i + 1; break; }
-    }
-    var pedacos = [];
+    if (!trava.tryLock(20000)) return;
+    SpreadsheetApp.flush();
+    var aba = abaCopia_(), pedacos = [];
     for (var c = 0; c < texto.length; c += 45000) pedacos.push('~' + texto.substr(c, 45000));
-    if (aba.getMaxColumns() < pedacos.length + 3) aba.insertColumnsAfter(aba.getMaxColumns(), pedacos.length + 3 - aba.getMaxColumns());
-    if (linha <= n) aba.getRange(linha, 1, 1, aba.getMaxColumns()).clearContent();
-    aba.getRange(linha, 1, 1, pedacos.length + 3).setValues([[chave, Date.now(), pedacos.length].concat(pedacos)]);
+    if (aba.getMaxColumns() < pedacos.length + 4) aba.insertColumnsAfter(aba.getMaxColumns(), pedacos.length + 4 - aba.getMaxColumns());
+    var linha = linhaCopia_(aba, chave);
+    if (linha) aba.deleteRow(linha);
+    aba.appendRow([chave, Date.now(), pedacos.length, texto.length].concat(pedacos));
+    SpreadsheetApp.flush();
   } catch (e) {
   } finally {
     try { trava.releaseLock(); } catch (x) {}

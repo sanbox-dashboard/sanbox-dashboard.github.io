@@ -1092,7 +1092,7 @@ async function carregar(refresh,quieto){
       var p=new Promise(function(ok,no){(fila[sid]=fila[sid]||[]).push({r:range,ok:ok,no:no});if(!timer)timer=setTimeout(despacha,25)});memo[key]=p;p.catch(function(){});return p}
     function despacha(){timer=null;var f=fila;fila={};Object.keys(f).forEach(function(sid){var its=f[sid];for(var i=0;i<its.length;i+=LOTE_API)pede(sid,its.slice(i,i+LOTE_API))})}
     async function pede(sid,its){var u=CFG.backend+(CFG.backend.indexOf("?")<0?"?":"&")+"a=lote&doc="+encodeURIComponent(sid)+"&ranges="+encodeURIComponent(its.map(function(x){return x.r}).join("|"))+(refresh?"&fresco=1":""),j;
-      try{j=await (await fetch(u)).json()}catch(e){await espera(1500);try{j=await (await fetch(u)).json()}catch(e2){its.forEach(function(x){x.no({code:"rede"})});return}}
+      try{j=await (await fetch(u)).json()}catch(e){await espera(1500);try{j=await (await fetch(u+(refresh?"":"&fresco=1"))).json()}catch(e2){its.forEach(function(x){x.no({code:"rede"})});return}}
       if(!j||j.erro||!Array.isArray(j.values)){its.forEach(function(x){x.no({code:"api",sid:sid,message:(NOMES[sid]||"")+": "+((j&&j.erro)||"sem resposta")})});return}
       if(j.copia&&j.quando&&(copiaDe==null||j.quando<copiaDe))copiaDe=j.quando;
       its.forEach(function(x,i){x.ok(Array.isArray(j.values[i])?j.values[i]:[])})}
