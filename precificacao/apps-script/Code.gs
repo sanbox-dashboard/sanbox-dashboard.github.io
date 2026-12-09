@@ -37,7 +37,8 @@ var PLANILHAS = {
   '1q4DQm2Z0hJGr_FcA5Z7tuMdwkHQUjXUNftH0LyNy5hA': ['Histórico'],                                    // Montagem Negociações Via Varejo
   '1Yyrf-Si0KBe5vNJ0w0NuecEinODww74QulpZ6d4q9ZE': ['Histórico'],                                    // Comissões Negociadas Amazon
   '1sVXUbmE0vAPzSqfFEBoftqWEKT0oD2fOoxz9NHZQ-gI': ['Todos os Produtos'],                            // Peso cubico Com Formula 2.0
-  '1d4ORz_TloSJPBq8LZMrbD7YoPZSUFONExKg1heEBFrU': ['tinyerp_produtos', 'tinyerp_estoque_produto']   // KONDADO - Google Sheets
+  '1d4ORz_TloSJPBq8LZMrbD7YoPZSUFONExKg1heEBFrU': ['tinyerp_produtos', 'tinyerp_estoque_produto'],  // KONDADO - Google Sheets
+  '1qXc13_1Om1doX5exy6TCvAJxoRgELjxoTyd-mi_Hf8I': ['Aplicações de Verba']                           // Verbas
 };
 
 // Leitura.

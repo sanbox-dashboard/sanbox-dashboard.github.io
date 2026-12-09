@@ -82,6 +82,7 @@ tbody tr:last-child td{border-bottom:0}
     <a href="#tabela" data-v="tabela">Tabela completa</a>
     <a href="#acoes" data-v="acoes">Ações promocionais</a>
     <a href="#historico" data-v="historico">Histórico de preços</a>
+    <a href="#verbas" data-v="verbas">Verbas aplicadas</a>
     <a href="#parametros" data-v="parametros">Comissões e parâmetros</a>
   </nav>
 </header>
@@ -239,6 +240,21 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
   </div>
 </section>
 
+<section id="v-verbas" class="view" hidden>
+  <div class="card filters">
+    <div class="field"><label for="vSit">Situação</label><select id="vSit"><option value="ativa">Ativas hoje</option><option value="">Todas</option><option value="fim">Encerradas</option></select></div>
+    <div class="field"><label for="vCanal">Canal</label><select id="vCanal"><option value="">Todos os canais</option><option value="todos">Sem canal (vale em todos)</option><option value="ml">Mercado Livre</option><option value="cb">Casas Bahia</option><option value="mgl">Magalu</option><option value="shp">Shopee</option><option value="amz">Amazon</option></select></div>
+    <div class="field" style="flex:1 1 220px"><label for="vQ">Filtrar por SKU, produto, fornecedor ou ND</label><input id="vQ" type="search" autocomplete="off"></div>
+  </div>
+  <p class="nota" id="vNota">Espelho da aba "Aplicações de Verba" da planilha Verbas. Só leitura: para mudar, edite a planilha de verbas. A coluna Verba da calculadora usa as aplicações ativas na data de referência.</p>
+  <div class="card wrap">
+    <table id="tVerba">
+      <thead><tr><th>Situação</th><th>Data da aplicação</th><th>ID da verba</th><th>Fornecedor</th><th>ND</th><th>Canal</th><th>SKU</th><th>Produto</th><th class="num">Qtd</th><th class="num">Vendas</th><th>Encerrado</th><th class="num">Custo do produto</th><th class="num">% da verba</th><th class="num">Verba por unidade</th><th class="num">Valor aplicado</th><th>Observações</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
 <section id="v-parametros" class="view" hidden>
   <form id="parTrava" class="card filters" autocomplete="off">
     <div class="field"><label for="parSenha">Senha da aba Comissões e parâmetros</label><input id="parSenha" type="password" inputmode="numeric" autocomplete="off" style="width:200px"></div>
@@ -294,6 +310,7 @@ var CATKD={"eletrodomesticos":"Eletrodomésticos","ar e ventilacao":"Eletrodomé
 function catKondado(t){return CATKD[norm(String(t||"").split(">>")[0]).trim()]||null}
 function numK(v){var t=String(v==null?"":v).trim();if(/^-?\d+(\.\d+)?$/.test(t))return Number(t);return num(t)}
 // Planilha de peso cúbico: fretes por SKU (mesmas colunas que a planilha de preços já consulta)
+var VB={sid:"1qXc13_1Om1doX5exy6TCvAJxoRgELjxoTyd-mi_Hf8I",aba:"'Aplicações de Verba'",titulo:"Verbas"};
 var PC={sid:"1sVXUbmE0vAPzSqfFEBoftqWEKT0oD2fOoxz9NHZQ-gI",aba:"'Todos os Produtos'",titulo:"Peso cubico Com Formula 2.0"};
 var PCMAP={mlp:"ml",mlc:"ml",cb:"cb",amz:"amz"}; // ML = coluna J, Casas Bahia = coluna W, Amazon = coluna O
 // Comissão do Mercado Livre por categoria: [Clássico, Premium]. Fonte: tabela da Koncili (médias praticadas)
@@ -366,7 +383,7 @@ function pct(n){return n==null?"—":(n*100).toLocaleString("pt-BR",{minimumFrac
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
 function balde(sku){var h=0;for(var i=0;i<sku.length;i++)h=(h*31+sku.charCodeAt(i))>>>0;var b=h%32;return "b"+(b<10?"0":"")+b}
 function vigenteEm(lista,ref){var b=null;(lista||[]).forEach(function(e){if(e.ini<=ref&&ref<=e.fim&&(!b||e.ord>b.ord))b=e});return b}
-window.__precificacao={efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
+window.__precificacao={efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
 
 /* ---------- estado ---------- */
 var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotação Widescreen HD+ HDMI VGA",marca:"BELMICRO TECNOLOGIA S/A",compra:329.9,desc:0,F:329.9,G:299.38,I:0.022,J:0.0925,K:0,ch:{
@@ -378,7 +395,7 @@ var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotaç�
  mgl:{verba:0,com:.14,frete:0,q:0,ads:.02,alvo:13,alvoMin:10,padrao:507.74,min:483.63,prat:949.9,ai:0,margem:.4047,final:820.71,acr:0,ao:.04,reb:.04,bm:.04,bs:.06},
  shp:{verba:0,com:.14,frete:0,ads:.02,padrao:538.95,min:478.63,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0},
  amz:{verba:0,com:.11,frete:0,ads:.028,padrao:518.41,min:462.37,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0}}};
-var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{}};
+var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null};
 S.porSku[EXEMPLO.sku]=EXEMPLO;
 
 /* ---------- DOM util ---------- */
@@ -447,6 +464,29 @@ function catDe(d){
   if(d.marca&&S.catMarca[d.marca])return {nome:S.catMarca[d.marca],fonte:"marca "+d.marca};
   return null;
 }
+// Canais de uma aplicação de verba: vazio vale em todos; "Meli" vale nas 4 linhas do Mercado Livre
+function canaisVerba(t){
+  var n=norm(t).trim();if(!n)return null;var o={},achou=false;
+  function p(ids){ids.forEach(function(i){o[i]=1});achou=true}
+  if(/meli|mercado\s*livre|\bml\b|me1|me2/.test(n))p(["mlp","mlc","me1p","me1c"]);
+  if(/casas?\s*bahia|via\s*varejo|\bcb\b/.test(n))p(["cb"]);
+  if(/magalu|magazine/.test(n))p(["mgl"]);
+  if(/shopee/.test(n))p(["shp"]);
+  if(/amazon/.test(n))p(["amz"]);
+  return achou?o:{};
+}
+// ativa: já começou, sem data de encerramento vencida e sem ter atingido a quantidade prevista
+function sitVerba(v,ref){
+  if(v.ini&&v.ini>ref)return "futura";
+  if(v.enc&&v.enc<ref)return "encerrada";
+  if(v.qtd>0&&v.vendas!=null&&v.vendas>=v.qtd)return "qtd";
+  return "ativa";
+}
+function verbasDe(k,l,ref){
+  var u=String(l).toUpperCase(),b=base(l).toUpperCase(),o=[];
+  S.verbas.forEach(function(v){if((v.skuU===u||v.skuU===b)&&(v.canais===null||v.canais[k.id])&&sitVerba(v,ref)==="ativa"&&v.pct>0)o.push(v)});
+  return o;
+}
 function efetivo(s,k,l,ref,simCom){
   var d0=S.porSku[l]||s,c0=d0.ch[k.id];if(!c0)return null;var d=comImpostos(d0);
   var c={},x;for(x in c0)c[x]=c0[x];
@@ -461,6 +501,10 @@ function efetivo(s,k,l,ref,simCom){
   var pcr=S.pc[String(l).toUpperCase()]||S.pc[String(d0.sku).toUpperCase()]||null,fp=pcr&&PCMAP[k.id]?pcr[PCMAP[k.id]]:null;o.fonteFrete="planilha";
   if(fp!=null){o.fonteFrete="pc";if(Math.abs(fp-nz(c0.frete))>0.005){c.frete=fp;mudou=true}}
   if(aj&&aj.fr!=null){o.fonteFrete="sku";if(Math.abs(aj.fr-nz(c0.frete))>0.005)mudou=true;c.frete=aj.fr}
+  // verba: vem das aplicações ativas da planilha de verbas (sem aplicação ativa, fica zero)
+  if(S.vbInfo&&!S.vbInfo.erro){var vs=verbasDe(k,l,ref||S.ref),tv=0;vs.forEach(function(v){tv+=v.pct});o.verbas=vs;o.fonteVerba="verbas";o.verbaPl=nz(c0.verba);
+    o.verbaDup=vs.some(function(v){return v.canais===null})&&vs.some(function(v){return v.canais!==null});
+    if(Math.abs(tv-nz(c0.verba))>1e-9){c.verba=tv;mudou=true}}
   // acréscimo de frete repassado ao cliente: valor gravado no SKU vale no lugar do da planilha e refaz preço e margem
   if(!temAcr(k))c.acr=0;
   else if(aj&&aj.ac!=null&&Math.abs(aj.ac-nz(c0.acr))>0.005){c.acr=aj.ac;mudou=true}
@@ -599,7 +643,7 @@ function rCalc(){
     else if(e&&e.fonteCom==="padrao")tdCom.appendChild(h("span",{class:"sub",text:"editada nos parâmetros"}));
     else if(e&&e.fonteCom==="cat")tdCom.appendChild(h("span",{class:"sub",text:"pela categoria"}));
     if(e){var bAj=h("button",{type:"button",class:"mini",style:"margin-top:4px",text:S.edit===id?"Fechar ajuste":"Ajustar"});bAj.addEventListener("click",function(){S.edit=S.edit===id?null:id;rCalc()});tdC.appendChild(h("span",{class:"sub"},bAj))}
-    tb.appendChild(h("tr",null,tdC,tdCom,celFrete(k,l,e),h("td",{class:"num",text:pct(c.verba)}),
+    tb.appendChild(h("tr",null,tdC,tdCom,celFrete(k,l,e),celVerba(e,c),
       tdPad,tdMin,tdPrat,tdFin,
       celPix(k,l,e,"bm"),celPix(k,l,e,"bs"),
       tdVis,tdMar,
@@ -934,6 +978,30 @@ async function carregaHist(db){
   S.mud=todas;
 }
 
+function celVerba(e,c){
+  var td=h("td",{class:"num",text:pct(c.verba)});if(!e||e.fonteVerba!=="verbas")return td;
+  (e.verbas||[]).forEach(function(v){td.appendChild(h("span",{class:"sub",title:v.forn+(v.nd?" · "+v.nd:"")+(v.obs?" · "+v.obs:""),text:(v.id||"verba")+(v.canais===null?" · todos":"")+(v.qtd>0?" · "+nz(v.vendas)+"/"+v.qtd+" un":"")}))});
+  if(e.verbaDup)td.appendChild(h("span",{class:"sub"},h("span",{class:"pill bad",text:"geral + canal"})));
+  if(!(e.verbas||[]).length&&e.verbaPl>0)td.appendChild(h("span",{class:"sub",text:"planilha de preços "+pct(e.verbaPl)}));
+  return td;
+}
+/* ---------- verbas (espelho da planilha) ---------- */
+function rVerbas(){
+  var tb=$("tVerba").tBodies[0],st=$("vSit").value,ca=$("vCanal").value,q=norm($("vQ").value.trim());limpa(tb);
+  if(S.vbInfo&&S.vbInfo.erro){tb.appendChild(h("tr",null,h("td",{colspan:"16",class:"muted",text:"Não foi possível ler a planilha de verbas agora. A calculadora segue com a verba da planilha de preços."})));return}
+  var ids={ml:["mlp","mlc","me1p","me1c"],cb:["cb"],mgl:["mgl"],shp:["shp"],amz:["amz"]},rot={ativa:["good","Ativa"],encerrada:["","Encerrada"],qtd:["warn","Quantidade atingida"],futura:["","Ainda não começou"]};
+  var l=S.verbas.filter(function(v){var s=sitVerba(v,S.ref);
+    if(st==="ativa"&&s!=="ativa")return false;if(st==="fim"&&s!=="encerrada"&&s!=="qtd")return false;
+    if(ca==="todos"&&v.canais!==null)return false;if(ca&&ca!=="todos"&&v.canais!==null&&!ids[ca].some(function(i){return v.canais[i]}))return false;
+    return !q||norm(v.r.join(" ")).indexOf(q)>=0});
+  l.forEach(function(v){var s=sitVerba(v,S.ref),r=v.r,tr=h("tr",null,h("td",null,h("span",{class:"pill "+rot[s][0],text:rot[s][1]})));
+    for(var i=0;i<15;i++){var t=String(r[i]==null?"":r[i]).replace(/R\$\s*/g,"");if(i===4&&!t.trim())t="Todos os canais";tr.appendChild(h("td",i>=7&&i!==9&&i!==14?{class:"num",text:t}:{text:t}))}
+    tb.appendChild(tr)});
+  if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"16",class:"muted",text:S.vbInfo?"Nenhuma aplicação de verba neste filtro.":"A planilha de verbas ainda está carregando."})));
+  $("vNota").textContent='Espelho da aba "Aplicações de Verba" da planilha Verbas, só leitura'+(S.vbInfo&&!S.vbInfo.erro?" ("+S.vbInfo.n+" aplicações, "+S.vbInfo.ativas+" ativas na data de referência)":"")+'. Para mudar, edite a planilha de verbas. A coluna Verba da calculadora usa as aplicações ativas.';
+}
+["vSit","vCanal"].forEach(function(id){$(id).addEventListener("change",rVerbas)});$("vQ").addEventListener("input",rVerbas);
+
 /* ---------- histórico ---------- */
 function rHist(){
   var ma=$("hMarca").value,ca=$("hCanal").value,q=norm($("hQ").value.trim()),tb=$("tHist").tBodies[0];limpa(tb);
@@ -1003,7 +1071,7 @@ function msgErro(e){
   if(c==="formato")return "A resposta do Google Sheets veio em um formato inesperado; nada foi carregado.";
   return "Não foi possível ler a planilha agora ("+(c||"erro")+"). Tente Atualizar da planilha em instantes.";
 }
-var NOMES={};NOMES[SID]="Planilha de Preços - SANBOX";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
+var NOMES={};NOMES[SID]="Planilha de Preços - SANBOX";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var carregando=false;
 async function carregar(refresh){
@@ -1081,6 +1149,13 @@ async function carregar(refresh){
       pA.forEach(function(r,i){var sk=String((r&&r[0])||"").trim().toUpperCase();if(!sk||pc[sk])return;var vw=pVW[i]||[];pc[sk]={ml:num((pJ[i]||[])[0]),amz:num((pO[i]||[])[0]),cb:num(vw[1]),cat:String(vw[0]||"").trim()};nPc++});
       if(!nPc)throw {code:"formato"};S.pc=pc;S.pcInfo={n:nPc}}
     catch(e){S.pcInfo={erro:true};falhas.push("os fretes da planilha de peso cúbico")}
+    // verbas: aplicações da planilha de verbas (se falhar, segue a verba da planilha de preços)
+    try{var vL=await gv(VB.aba+"!A2:O",VB.sid),vb=[];
+      vL.forEach(function(r){r=r||[];var sk=String(r[5]||"").trim();if(!sk)return;var di=dmy(r[0]),de=dmy(r[9]);
+        vb.push({r:r,ini:di?di.d:null,id:String(r[1]||"").trim(),forn:String(r[2]||"").trim(),nd:String(r[3]||"").trim(),canalTxt:String(r[4]||"").trim(),canais:canaisVerba(r[4]),sku:sk,skuU:sk.toUpperCase(),qtd:nz(num(r[7])),vendas:num(r[8]),enc:de?de.d:null,pct:nz(num(/%/.test(String(r[11]||""))?r[11]:String(r[11]||"")+"%")),obs:String(r[14]||"").trim()})});
+      S.verbas=vb;S.vbInfo={n:vb.length,ativas:vb.filter(function(v){return sitVerba(v,S.ref)==="ativa"}).length}}
+    catch(e){S.verbas=[];S.vbInfo={erro:true};falhas.push("as aplicações da planilha de verbas")}
+    if((location.hash||"")==="#verbas")rVerbas();
     rCalc();
     var negCat={};
     for(var gi=0;gi<NEG.length;gi++){var g=NEG[gi];
@@ -1120,10 +1195,10 @@ function quebraTitulos(){
 /* ---------- navegação ---------- */
 function preencheFiltros(){var ms=marcas(),cs=CH.map(function(k){return [k.id,k.nome]});opcoes($("fMarca"),ms,"Todas as marcas");opcoes($("hMarca"),ms,"Todas as marcas");opcoes($("fCanal"),cs,"Todos os canais");opcoes($("hCanal"),cs,"Todos os canais");opcoes($("lCanal"),cs,"Todos os canais");opcoes($("aCanal"),cs,"Escolha o canal");opcoes($("cCanal"),[["ml","Mercado Livre (as 4 linhas)"]].concat(cs),"Todos os canais")}
 function rota(){
-  var v=(location.hash||"").replace("#","");if(["calculadora","tabela","acoes","historico","parametros"].indexOf(v)<0)v="calculadora";
+  var v=(location.hash||"").replace("#","");if(["calculadora","tabela","acoes","historico","verbas","parametros"].indexOf(v)<0)v="calculadora";
   Array.prototype.forEach.call(document.querySelectorAll(".view"),function(e){e.hidden=e.id!=="v-"+v});
   Array.prototype.forEach.call(document.querySelectorAll(".tabs a"),function(a){if(a.getAttribute("data-v")===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="historico")rHist();if(v==="parametros")rPar();
+  if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="historico")rHist();if(v==="verbas")rVerbas();if(v==="parametros")rPar();
   quebraTitulos();
 }
 window.addEventListener("hashchange",rota);
