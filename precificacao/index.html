@@ -243,7 +243,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
 <section id="v-verbas" class="view" hidden>
   <div class="card filters">
     <div class="field"><label for="vSit">Situação</label><select id="vSit"><option value="ativa">Ativas hoje</option><option value="">Todas</option><option value="fim">Encerradas</option></select></div>
-    <div class="field"><label for="vCanal">Canal</label><select id="vCanal"><option value="">Todos os canais</option><option value="todos">Sem canal (vale em todos)</option><option value="ml">Mercado Livre</option><option value="cb">Casas Bahia</option><option value="mgl">Magalu</option><option value="shp">Shopee</option><option value="amz">Amazon</option><option value="crf">Carrefour</option></select></div>
+    <div class="field"><label for="vCanal">Canal</label><select id="vCanal"><option value="">Todos os canais</option><option value="todos">Sem canal (vale em todos)</option><option value="ml">Mercado Livre</option><option value="cb">Casas Bahia</option><option value="mgl">Magalu</option><option value="shp">Shopee</option><option value="amz">Amazon</option><option value="crf">Carrefour</option><option value="tt">TikTok Shop</option></select></div>
     <div class="field" style="flex:1 1 220px"><label for="vQ">Filtrar por SKU, produto, fornecedor ou ND</label><input id="vQ" type="search" autocomplete="off"></div>
   </div>
   <p class="nota" id="vNota">Espelho da aba "Aplicações de Verba" da planilha Verbas. Só leitura: para mudar, edite a planilha de verbas. A coluna Verba da calculadora usa as aplicações ativas na data de referência.</p>
@@ -332,8 +332,21 @@ var CH=[
  {id:"shp",nome:"Shopee",tab:"pv",kind:"bol",c:{verba:220,com:222,frete:223,ads:227,alvo:231,alvoMin:232,padrao:235,min:236,prat:237,bol:239,margem:241,bm:242,bs:243,final:244,acr:245}},
  {id:"amz",nome:"Amazon",tab:"pv",kind:"bol",c:{verba:145,com:147,frete:148,ads:152,alvo:156,alvoMin:157,padrao:160,min:161,prat:162,bol:164,margem:166,bm:167,bs:168,final:169,acr:170}},
  // Carrefour: não lê colunas da planilha de preços; usa as fórmulas da Casas Bahia com a linha "Carrefour" da aba Comissões
- {id:"crf",nome:"Carrefour",tab:null,kind:"bol",comoCb:true,c:{}}
+ {id:"crf",nome:"Carrefour",tab:null,kind:"bol",comoCb:true,c:{}},
+ // TikTok Shop: comissão 6% + taxa por item + Programa de Frete Grátis (6% com teto) + taxa de campanha (Outros custos)
+ {id:"tt",nome:"TikTok Shop",tab:null,kind:"bol",tt:true,c:{}}
 ];
+// Regras do TikTok Shop (guia do Seller, vigência 15/07/2026): abaixo de 50,00 a comissão é 10% e a taxa por item 4,00;
+// a partir de 50,00 vale a comissão do canal (6%) e 6,00 por item. Frete Grátis: 6% do preço, limitado a 50,00 por produto.
+var TT={limite:50,comBaixa:.10,fixoBaixo:4,fixoAlto:6,sfp:.06,sfpTeto:50,linha:["TikTok Shop","7,00%","6,00%","1,00%","17","10","","",""]};
+// custos do TikTok para um preço: taxa percentual (comissão) e valor fixo (taxa por item + frete grátis)
+function ttCustos(c,P){var baixo=P<TT.limite;return {com:baixo?TT.comBaixa:nz(c.com),fixo:(baixo?TT.fixoBaixo:TT.fixoAlto)+Math.min(TT.sfp*P,TT.sfpTeto)}}
+// preço que cobre o custo "base" com a margem m (fração), respeitando as faixas de taxa do TikTok
+function ttPreco(c,base,taxas,m){
+  var corte=TT.sfpTeto/TT.sfp,fx=[[corte,Infinity,nz(c.com),TT.fixoAlto+TT.sfpTeto],[TT.limite,corte,nz(c.com)+TT.sfp,TT.fixoAlto],[0,TT.limite,TT.comBaixa+TT.sfp,TT.fixoBaixo]],melhor=null;
+  for(var i=0;i<fx.length;i++){var d=1-(taxas+fx[i][2])-m;if(!(d>0))continue;var P=(base+fx[i][3])/d;if(melhor==null)melhor=P;if(P>=fx[i][0]&&P<fx[i][1])return P}
+  return melhor;
+}
 
 /* ---------- funções puras ---------- */
 function num(v){
@@ -351,6 +364,7 @@ function margemC(k,s,c,P){
   if(!c||!(P>0)||s.G==null) return null;
   var v=nz(c.verba),fr=nz(c.frete),com=nz(c.com),ads=nz(c.ads),I=nz(s.I),J=nz(s.J),K=nz(s.K);
   if(k.kind==="ml") return (P-s.G*(1-v)-fr-(ads+com+I+J)*P)/P+nz(c.acr)/P;
+  if(k.tt){var t=ttCustos(c,P),Pt=P*(1-nz(c.bol));if(!(Pt>0))return null;return (Pt-s.G*(1-v)-fr-t.fixo-(I+J+t.com+ads)*Pt)/Pt+nz(c.acr)/P}
   if(k.kind==="bol"){var Pp=P*(1-nz(c.bol)); if(!(Pp>0)) return null; return (Pp-s.G*(1-v)-fr-(I+J+com+ads)*Pp)/Pp+nz(c.acr)/P;}
   return 1-(nz(c.q)+com+I+J+K+fr/P+ads+nz(c.ao)*com)-s.G/P+nz(c.acr)/P-nz(c.ai)+v;
 }
@@ -358,6 +372,7 @@ function precoParaC(k,s,c,m){
   if(!c||s.G==null) return null;
   var v=nz(c.verba),fr=nz(c.frete),com=nz(c.com),ads=nz(c.ads),I=nz(s.I),J=nz(s.J),K=nz(s.K),d,p;
   if(k.kind==="ml"){d=1-(ads+com+I+J)-m; p=(s.G*(1-v)+fr-nz(c.acr))/d;}
+  else if(k.tt){p=ttPreco(c,s.G*(1-v)+fr-nz(c.acr),I+J+ads+nz(c.bol),m);return (p>0&&isFinite(p))?p:null}
   else if(k.kind==="bol"){d=1-(I+J+com+ads)-m; p=((s.G*(1-v)+fr)/(1-nz(c.bol))-nz(c.acr))/d;}
   else{d=1-(nz(c.q)+com+I+J+K+ads+nz(c.ao)*com)-nz(c.ai)+v-m; p=(s.G+fr-nz(c.acr))/d;}
   return (d>0&&p>0&&isFinite(p))?p:null;
@@ -368,6 +383,7 @@ function recalc(k,s,c,alvo,alvoMin){
   if(alvo==null||alvoMin==null||s.G==null) return null;
   var I=nz(s.I),J=nz(s.J),K=nz(s.K),com=nz(c.com),ads=nz(c.ads),F=s.F==null?s.G:s.F,liq=s.G-F*nz(c.verba),dp,dm,mk,mkm,fr;
   // Preço padrão: markup sobre o preço de compra (com desconto de compra); preço mínimo: sobre o custo líquido
+  if(k.tt){var rt=I+J+K+ads,pp=ttPreco(c,F+nz(c.frete),rt,alvo/100),pm=ttPreco(c,liq+nz(c.frete),rt+nz(c.bol),alvoMin/100);if(pp==null||pm==null)return null;return {padrao:pp-nz(c.acr),min:pm-nz(c.acr)}}
   if(k.kind==="bol"){var r=I+J+K+com+ads,b=nz(c.bol);dp=100-(((k.id==="cb"||k.comoCb)?r+b:r)*100+alvo);dm=100-((r+b)*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
     return {padrao:mk*F+fr-nz(c.acr),min:mkm*liq+fr-nz(c.acr)};}
   if(k.kind==="ml"){var r2=I+J+K+com;dp=100-(r2*100+alvo);dm=100-(r2*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
@@ -386,7 +402,7 @@ function pct(n){return n==null?"—":(n*100).toLocaleString("pt-BR",{minimumFrac
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
 function balde(sku){var h=0;for(var i=0;i<sku.length;i++)h=(h*31+sku.charCodeAt(i))>>>0;var b=h%32;return "b"+(b<10?"0":"")+b}
 function vigenteEm(lista,ref){var b=null;(lista||[]).forEach(function(e){if(e.ini<=ref&&ref<=e.fim&&(!b||e.ord>b.ord))b=e});return b}
-window.__precificacao={efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
+window.__precificacao={ttCustos:ttCustos,ttPreco:ttPreco,efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
 
 /* ---------- estado ---------- */
 var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotação Widescreen HD+ HDMI VGA",marca:"BELMICRO TECNOLOGIA S/A",compra:329.9,desc:0,F:329.9,G:299.38,I:0.022,J:0.0925,K:0,ch:{
@@ -423,7 +439,7 @@ function faixa(m,e){
 function pilMargem(m,e){if(m==null)return document.createTextNode("—");return h("span",{class:"pill "+faixa(m,e).cl,style:"font-size:13px",text:pct(m)})}
 function chDe(id){for(var i=0;i<CH.length;i++)if(CH[i].id===id)return CH[i];return null}
 function produtoDe(sku){return S.porSku[sku]||S.porSku[base(sku)]||null}
-var LINHA={mlp:"mercado livre (premium)",mlc:"mercado livre (classico)",me1p:"mercado livre (premium)",me1c:"mercado livre (classico)",cb:"via varejo",mgl:"magalu",shp:"shopee",amz:"amazon",crf:"carrefour"};
+var LINHA={mlp:"mercado livre (premium)",mlc:"mercado livre (classico)",me1p:"mercado livre (premium)",me1c:"mercado livre (classico)",cb:"via varejo",mgl:"magalu",shp:"shopee",amz:"amazon",crf:"carrefour",tt:"tiktok shop"};
 var USA_TOTAL={mgl:1,shp:1}; // canais em que a planilha usa a comissão total; nos outros usa a coluna Comissão
 var PART={crf:.4,cb:.4,amz:.33,shp:.4,mgl:.55,mlp:.45,me1p:.45,mlc:1,me1c:1};
 var COLS=[["c",2,1],["d",3,1],["e",4,0],["f",5,0],["g",6,1],["h",7,1],["pm",-1,1],["ps",-1,1],["i",8,1]]; // chave, coluna na aba Comissões, é percentual
@@ -435,7 +451,7 @@ function padraoCanal(k){
   var nome=LINHA[k.id],r=S.ed[nome],o={},sh=linhaPar(nome)||{};o.alvoPl=sh.e;o.alvoMinPl=sh.f;if(!r)return o;
   var C=r.c!=null?r.c:sh.c,D=r.d!=null?r.d:sh.d;
   if(r.c!=null||(USA_TOTAL[k.id]&&r.d!=null)){var com=USA_TOTAL[k.id]?totalDe(sh,C,D):C;if(com!=null)o.com=(k.id==="me1p"||k.id==="me1c")?com*0.85:com}
-  var ca=k.kind==="ml"?"d":k.kind==="mgl"?"h":"g";if(r[ca]!=null)o.ads=r[ca];
+  var ca=(k.kind==="ml"||k.tt)?"d":k.kind==="mgl"?"h":"g";if(r[ca]!=null)o.ads=r[ca];
   if(r.e!=null)o.alvo=r.e;if(r.f!=null)o.alvoMin=r.f;if(r.i!=null)o.share=r.i;if(r.pm!=null)o.bm=r.pm;if(r.ps!=null)o.bs=r.ps;
   return o;
 }
@@ -443,7 +459,7 @@ function padraoCanal(k){
 function canalNovo(k){
   var sh=linhaPar(LINHA[k.id]);if(!sh||sh.e==null||sh.f==null)return null;
   var com=USA_TOTAL[k.id]?sh.b:sh.c;if(com==null)return null;if(k.id==="me1p"||k.id==="me1c")com=com*0.85;
-  var o={verba:0,com:com,frete:0,ads:nz(sh[k.kind==="ml"?"d":k.kind==="mgl"?"h":"g"]),alvo:sh.e,alvoMin:sh.f,padrao:null,min:null,prat:null,margem:null,final:null};
+  var o={verba:0,com:com,frete:0,ads:nz(sh[(k.kind==="ml"||k.tt)?"d":k.kind==="mgl"?"h":"g"]),alvo:sh.e,alvoMin:sh.f,padrao:null,min:null,prat:null,margem:null,final:null};
   if(k.kind==="bol"){o.bol=0;o.acr=0}if(k.kind==="mgl"){o.q=0;o.ai=0;o.acr=0;o.ao=0}if(!k.tab)o._calc=true;return o;
 }
 // Fatia do desconto à vista da Sanbox que a planilha lança na margem (coluna Boleto Desconto)
@@ -477,6 +493,7 @@ function canaisVerba(t){
   if(/shopee/.test(n))p(["shp"]);
   if(/amazon/.test(n))p(["amz"]);
   if(/carrefour/.test(n))p(["crf"]);
+  if(/tik\s*tok/.test(n))p(["tt"]);
   return achou?o:{};
 }
 // ativa: já começou, sem data de encerramento vencida e sem ter atingido a quantidade prevista
@@ -544,7 +561,7 @@ function efetivo(s,k,l,ref,simCom){
 // fin = preço final ao cliente depois do rebate (Meli, Magalu) ou da verba (Shopee); o desconto da Sanbox no PIX/boleto incide sobre ele
 function margemVista(k,e,P,fin){if(!e||!(P>0))return null;var c={},x;for(x in e.c)c[x]=e.c[x];c.bol=0;c.ai=0;return margemC(k,e.d,c,P-e.bs*(fin==null?P:fin))}
 // O que se negocia em cada canal na simulação: rebate em % (Meli e Magalu), comissão (Casas Bahia e Amazon), verba em valor (Shopee)
-function tipoX(k){return (k.kind==="ml"||k.kind==="mgl")?"reb":(k.id==="cb"||k.id==="amz"||k.id==="crf")?"com":"verba"}
+function tipoX(k){return (k.kind==="ml"||k.kind==="mgl")?"reb":(k.id==="cb"||k.id==="amz"||k.id==="crf"||k.id==="tt")?"com":"verba"}
 function simComDe(k,id){var x=S.sim[id+"#x"];return tipoX(k)==="com"&&x!=null?x:null}
 function txVista(e){return (nz(e.c.reb)?"rebate "+pct(e.c.reb)+", ":"")+"canal "+pct(e.bm)+" + Sanbox "+pct(e.bs)}
 // Campo editável na linha (PIX/boleto canal, PIX/boleto Sanbox, frete do Meli): recalcula a linha a cada tecla e grava ao sair do campo
@@ -647,6 +664,7 @@ function rCalc(){
     else if(e&&e.fonteCom==="sku"){tdCom.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"ajustada no SKU"})));tdCom.appendChild(h("span",{class:"sub",text:(e.negIgnorada?"negociada "+pct(e.neg.com)+" · ":"")+"padrão "+pct(e.comPadrao)}))}
     else if(e&&e.fonteCom==="padrao")tdCom.appendChild(h("span",{class:"sub",text:"editada nos parâmetros"}));
     else if(e&&e.fonteCom==="cat")tdCom.appendChild(h("span",{class:"sub",text:"pela categoria"}));
+    if(k.tt){tdCom.title="Abaixo de 50,00: comissão de 10% e 4,00 por item. Frete Grátis: 6% do preço, limitado a 50,00 por produto.";tdCom.appendChild(h("span",{class:"sub",text:"+ 6,00 por item"}));tdCom.appendChild(h("span",{class:"sub",text:"+ frete grátis 6% (teto 50,00)"}));tdCom.appendChild(h("span",{class:"sub",text:"+ campanha "+pct(c.ads)}))}
     if(e){var bAj=h("button",{type:"button",class:"mini",style:"margin-top:4px",text:S.edit===id?"Fechar ajuste":"Ajustar"});bAj.addEventListener("click",function(){S.edit=S.edit===id?null:id;rCalc()});tdC.appendChild(h("span",{class:"sub"},bAj))}
     tb.appendChild(h("tr",null,tdC,tdCom,celFrete(k,l,e),celVerba(e,c),
       tdPad,tdMin,tdPrat,tdFin,
@@ -916,8 +934,8 @@ function rCfg(){
         if(ed[cl[0]]!=null){inp.className="edt";inp.title="Planilha: "+(sh[cl[0]]==null?"em branco":fmtCel(sh[cl[0]],cl[2]))}
         if(cl[1]<0)inp.placeholder="por SKU";tr.appendChild(h("td",{class:"num"},inp,cl[2]?h("span",{class:"muted",text:" %"}):h("span",{class:"muted",style:"visibility:hidden",text:" %"})))});
       // Markup padrão, como na planilha: 100 / (100 - (comissão total + impostos + margem padrão)). Calculado, não editável
-      var tot=C==null&&sh.b==null?null:totalDe(sh,C,D),alvoM=ed.e!=null?ed.e:sh.e,den=tot==null||alvoM==null?null:100-((tot+taxas)*100+alvoM);
-      tr.appendChild(h("td",{class:"num",title:"100 / (100 - (comissão total + impostos + margem padrão))",text:den!=null&&den>0?(100/den).toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4}):"—"}));
+      var tot=C==null&&sh.b==null?null:totalDe(sh,C,D),alvoM=ed.e!=null?ed.e:sh.e,ehTT=nome===LINHA.tt,den=tot==null||alvoM==null?null:100-((tot+taxas+(ehTT?TT.sfp:0))*100+alvoM);
+      tr.appendChild(h("td",{class:"num",title:ehTT?"Inclui os 6% do Frete Grátis. A taxa de 6,00 por item e o teto de 50,00 do frete entram no preço de cada SKU.":"100 / (100 - (comissão total + impostos + margem padrão))",text:den!=null&&den>0?(100/den).toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4}):"—"}));
       tb.appendChild(tr)})}
   quebraTitulos();
   var ks=Object.keys(S.aj).sort();
@@ -999,7 +1017,7 @@ function celVerba(e,c){
 function rVerbas(){
   var tb=$("tVerba").tBodies[0],st=$("vSit").value,ca=$("vCanal").value,q=norm($("vQ").value.trim());limpa(tb);
   if(S.vbInfo&&S.vbInfo.erro){tb.appendChild(h("tr",null,h("td",{colspan:"16",class:"muted",text:"Não foi possível ler a planilha de verbas agora. A calculadora segue com a verba da planilha de preços."})));return}
-  var ids={ml:["mlp","mlc","me1p","me1c"],cb:["cb"],mgl:["mgl"],shp:["shp"],amz:["amz"],crf:["crf"]},rot={ativa:["good","Ativa"],encerrada:["","Encerrada"],qtd:["warn","Quantidade atingida"],futura:["","Ainda não começou"]};
+  var ids={ml:["mlp","mlc","me1p","me1c"],cb:["cb"],mgl:["mgl"],shp:["shp"],amz:["amz"],crf:["crf"],tt:["tt"]},rot={ativa:["good","Ativa"],encerrada:["","Encerrada"],qtd:["warn","Quantidade atingida"],futura:["","Ainda não começou"]};
   var l=S.verbas.filter(function(v){var s=sitVerba(v,S.ref);
     if(st==="ativa"&&s!=="ativa")return false;if(st==="fim"&&s!=="encerrada"&&s!=="qtd")return false;
     if(ca==="todos"&&v.canais!==null)return false;if(ca&&ca!=="todos"&&v.canais!==null&&!ids[ca].some(function(i){return v.canais[i]}))return false;
@@ -1139,6 +1157,8 @@ async function carregar(refresh,quieto){
     var ops=[];for(var oi=0;oi<(viaApi&&CFG.backend?tarefas.length:3);oi++)ops.push(operario());await Promise.all(ops);
     if(falha)throw falha;
     try{S.par=await gv(TAB.cm+"!A3:I21");S.imp=await gv(TAB.cm+"!A24:B28")}catch(e){S.par=null}
+    // o TikTok Shop ainda não tem linha na aba Comissões: entra com os parâmetros do guia (editáveis em Comissões e parâmetros)
+    if(S.par&&!S.par.some(function(r){return chaveLinha(r)===LINHA.tt}))S.par=S.par.concat([TT.linha]);
 
     var linhaMe={};skuMe.forEach(function(r,i){var k=String((r&&r[0])||"").trim();if(k&&linhaMe[k]==null)linhaMe[k]=i});
     var skus=[],por={};
