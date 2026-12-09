@@ -367,12 +367,13 @@ function recalc(k,s,c,alvo,alvoMin){
   if(alvo==null)alvo=c.alvo;if(alvoMin==null)alvoMin=c.alvoMin;
   if(alvo==null||alvoMin==null||s.G==null) return null;
   var I=nz(s.I),J=nz(s.J),K=nz(s.K),com=nz(c.com),ads=nz(c.ads),F=s.F==null?s.G:s.F,liq=s.G-F*nz(c.verba),dp,dm,mk,mkm,fr;
+  // Preço padrão: markup sobre o preço de compra (com desconto de compra); preço mínimo: sobre o custo líquido
   if(k.kind==="bol"){var r=I+J+K+com+ads,b=nz(c.bol);dp=100-(((k.id==="cb"||k.comoCb)?r+b:r)*100+alvo);dm=100-((r+b)*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
-    return {padrao:mk*s.G+fr-nz(c.acr),min:mkm*liq+fr-nz(c.acr)};}
+    return {padrao:mk*F+fr-nz(c.acr),min:mkm*liq+fr-nz(c.acr)};}
   if(k.kind==="ml"){var r2=I+J+K+com;dp=100-(r2*100+alvo);dm=100-(r2*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
-    return {padrao:(mk*liq+fr)*(1+ads),min:(mkm*liq+fr)*(1+ads)-nz(c.acr)};}
+    return {padrao:(mk*F*(1-nz(c.verba))+fr)*(1+ads),min:(mkm*liq+fr)*(1+ads)-nz(c.acr)};}
   var w=I+J+K+com+nz(c.q)+ads;dp=100-(w*100+alvo);dm=100-((w+nz(c.ai))*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
-  return {padrao:mk*s.G+fr+5,min:mkm*liq+fr+5-nz(c.acr)};
+  return {padrao:mk*F+fr+5,min:mkm*liq+fr+5-nz(c.acr)};
 }
 function base(x){x=String(x);while(/-[A-Za-z]+$/.test(x))x=x.replace(/-[A-Za-z]+$/,"");return x}
 function dmy(x){var m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(x||""));if(!m)return null;function z(n){return (n.length<2?"0":"")+n}
@@ -526,10 +527,11 @@ function efetivo(s,k,l,ref,simCom){
   if(def.share!=null&&k.kind==="bol")c.bol=o.bs*def.share;
   o.vistaNeg=o.fontePix==="neg";o.fonteBase=fonteAntes;
   var mm=def.alvoMin!=null?def.alvoMin:(c.alvoMin!=null?c.alvoMin:def.alvoMinPl);o.mMin=(mm==null?10:mm)/100;
-  if(mudou||def.alvo!=null||def.alvoMin!=null||Math.abs(nz(c.com)-nz(c0.com))>1e-9||nz(c.bol)!==nz(c0.bol)||nz(c.ai)!==nz(c0.ai)){
-    o.margem=margemC(k,d,c,c.prat);
-    var r=recalc(k,d,c,def.alvo!=null?def.alvo:(c.alvo!=null?c.alvo:def.alvoPl),def.alvoMin!=null?def.alvoMin:(c.alvoMin!=null?c.alvoMin:def.alvoMinPl));
-    if(r){o.padrao=r.padrao;o.min=r.min;o.recalc=true}}
+  var refez=mudou||def.alvo!=null||def.alvoMin!=null||Math.abs(nz(c.com)-nz(c0.com))>1e-9||nz(c.bol)!==nz(c0.bol)||nz(c.ai)!==nz(c0.ai);
+  if(refez)o.margem=margemC(k,d,c,c.prat);
+  // o preço padrão é sempre refeito aqui (markup sobre o preço de compra); o mínimo só quando algum parâmetro difere da planilha
+  var r=recalc(k,d,c,def.alvo!=null?def.alvo:(c.alvo!=null?c.alvo:def.alvoPl),def.alvoMin!=null?def.alvoMin:(c.alvoMin!=null?c.alvoMin:def.alvoMinPl));
+  if(r){o.padraoPl=c0.padrao;o.padrao=r.padrao;if(refez){o.min=r.min;o.recalc=true}}
   // Meli: o desconto de PIX/boleto da Sanbox sobe o preço mínimo na proporção das vendas pagas assim (coluna Boleto Desconto), como na planilha
   if(k.kind==="ml"){o.pixMin=o.bs*partBoleto(k,def);if(o.min!=null&&o.pixMin>0)o.min=o.min*(1+o.pixMin)}
   // preço final ao cliente: praticado menos rebate (Meli, Magalu) ou verba (Shopee); o PIX/boleto incide sobre ele
@@ -1205,6 +1207,9 @@ async function carregar(refresh,quieto){
   }finally{carregando=false;if(depois)setTimeout(function(){carregar(true,true)},300)}
 }
 $("btAtualizar").addEventListener("click",function(){carregar(true)});
+// Releitura forçada das planilhas (preço de compra do Kondado incluído) às 07:00 e às 18:00 em toda página que estiver aberta
+var HORAS_FORCA=[7,18],ultForca="";
+setInterval(function(){var d=new Date(),hh=d.getHours();if(HORAS_FORCA.indexOf(hh)<0||d.getMinutes()>10)return;var marca=hojeISO()+"-"+hh;if(ultForca===marca||carregando)return;ultForca=marca;carregar(true,S.vivo)},30000);
 
 /* ---------- títulos em duas linhas ---------- */
 // Quebra cada título longo no espaço mais próximo do meio; a coluna fica da largura da linha maior e nada é cortado

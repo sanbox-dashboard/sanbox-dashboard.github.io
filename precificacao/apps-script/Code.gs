@@ -66,6 +66,23 @@ function copiaGravar_(chave, texto) {
   }
 }
 
+// Refaz todas as cópias rápidas lendo direto das planilhas (preço de compra do Kondado incluído).
+// Roda sozinha por acionadores de tempo, às 07:00 e às 18:00.
+function atualizaCopias() {
+  var aba = abaCopia_(), n = aba.getLastRow();
+  if (!n) return;
+  var chaves = aba.getRange(1, 1, n, 1).getValues().map(function (r) { return String(r[0]); }).filter(function (x) { return x; });
+  var abertas = {};
+  chaves.forEach(function (chave) {
+    try {
+      var corte = chave.indexOf('|'), doc = chave.slice(0, corte), pedidos = chave.slice(corte + 1).split('|');
+      if (!PLANILHAS[doc]) return;
+      var planilha = abertas[doc] || (abertas[doc] = SpreadsheetApp.openById(doc));
+      copiaGravar_(chave, JSON.stringify(pedidos.map(function (r) { return planilha.getRange(r).getDisplayValues(); })));
+    } catch (e) {}
+  });
+}
+
 function saida_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
