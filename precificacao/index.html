@@ -265,7 +265,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
   <p class="nota">Ordem que o sistema segue para comissão e PIX/boleto compartilhado de cada anúncio: ajuste feito no SKU, depois negociação vigente na data, depois o que foi editado nesta tabela, e por último a planilha de preços.</p>
   <div class="card wrap">
     <h2 style="font-size:16px;margin-bottom:4px">Comissões e parâmetros por canal</h2>
-    <p class="nota" style="margin-bottom:10px">Os valores vêm da aba Comissões da planilha e podem ser editados aqui. Só o que você alterar passa a valer no lugar da planilha, para todos os SKUs do canal; as células alteradas ficam destacadas. Cada alteração é gravada sozinha ao sair do campo e aparece para os outros usuários em até 20 segundos. Comissão total é calculada. PIX/boleto em branco segue o que está em cada SKU. A edição fica gravada no sistema e não altera a planilha.</p>
+    <p class="nota" style="margin-bottom:10px">Os valores vêm da aba Comissões da planilha e podem ser editados aqui. Só o que você alterar passa a valer no lugar da planilha, para todos os SKUs do canal; as células alteradas ficam destacadas. Cada alteração é gravada sozinha ao sair do campo e aparece para os outros usuários em até 20 segundos. Comissão total e Markup padrão são calculados. PIX/boleto em branco segue o que está em cada SKU. A edição fica gravada no sistema e não altera a planilha.</p>
     <table id="tPar"><thead></thead><tbody></tbody></table>
     <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="btPar" class="btn pri" type="button">Salvar alterações</button><button id="btParReset" class="btn" type="button">Voltar tudo para a planilha</button><span id="cfgMsg" class="muted" style="font-size:13px"></span></div>
   </div>
@@ -905,12 +905,17 @@ function rCfg(){
   var th=$("tPar").tHead,tb=$("tPar").tBodies[0],ta=$("tAj").tBodies[0];limpa(th);limpa(tb);limpa(ta);
   if(!S.par||S.par.length<2){tb.appendChild(h("tr",null,h("td",{class:"muted",text:"Carrega junto com a planilha."})))}
   else{var H=S.par[0]||[],cab=h("tr",null,h("th",{text:String(H[0]||"Canal")}),h("th",{class:"num",text:String(H[1]||"Comissão total")}));
-    [H[2],H[3],H[4],H[5],H[6],H[7],"PIX/boleto: canal","PIX/boleto: Sanbox",H[8]].forEach(function(t){cab.appendChild(h("th",{class:"num",text:String(t||"")+" "}))});th.appendChild(cab);
+    [H[2],H[3],H[4],H[5],H[6],H[7],"PIX/boleto: canal","PIX/boleto: Sanbox",H[8]].forEach(function(t){cab.appendChild(h("th",{class:"num",text:String(t||"")+" "}))});cab.appendChild(h("th",{class:"num",text:"Markup padrão"}));th.appendChild(cab);
+    function impAt(pre){var v=impEd(pre);if(v!=null)return v;(S.imp||[]).forEach(function(r){if(v==null&&chaveLinha(r).indexOf(pre)===0)v=num(r[1])});return nz(v)}
+    var taxas=impAt("difal")+impAt("pis")+impAt("icms (compete)");
     S.par.slice(1).forEach(function(r){var nome=chaveLinha(r);if(!nome)return;var sh=linhaPar(nome)||{},ed=S.ed[nome]||{};
       var C=ed.c!=null?ed.c:sh.c,D=ed.d!=null?ed.d:sh.d,tr=h("tr",{"data-l":nome},h("td",{class:"canal",text:String(r[0]).trim()}),h("td",{class:"num",text:C==null&&sh.b==null?"":fmtCel(totalDe(sh,C,D),1)+"%"}));
       COLS.forEach(function(cl){var v=ed[cl[0]]!=null?ed[cl[0]]:sh[cl[0]],inp=h("input",{type:"text",inputmode:"decimal","data-c":cl[0],value:fmtCel(v,cl[2]),"aria-label":cl[0]+" "+nome});
         if(ed[cl[0]]!=null){inp.className="edt";inp.title="Planilha: "+(sh[cl[0]]==null?"em branco":fmtCel(sh[cl[0]],cl[2]))}
         if(cl[1]<0)inp.placeholder="por SKU";tr.appendChild(h("td",{class:"num"},inp,cl[2]?h("span",{class:"muted",text:" %"}):h("span",{class:"muted",style:"visibility:hidden",text:" %"})))});
+      // Markup padrão, como na planilha: 100 / (100 - (comissão total + impostos + margem padrão)). Calculado, não editável
+      var tot=C==null&&sh.b==null?null:totalDe(sh,C,D),alvoM=ed.e!=null?ed.e:sh.e,den=tot==null||alvoM==null?null:100-((tot+taxas)*100+alvoM);
+      tr.appendChild(h("td",{class:"num",title:"100 / (100 - (comissão total + impostos + margem padrão))",text:den!=null&&den>0?(100/den).toLocaleString("pt-BR",{minimumFractionDigits:4,maximumFractionDigits:4}):"—"}));
       tb.appendChild(tr)})}
   quebraTitulos();
   var ks=Object.keys(S.aj).sort();
