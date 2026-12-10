@@ -402,12 +402,17 @@ function num(v){
   return pct?n/100:n;
 }
 function nz(v){return v==null?0:v}
+// Carrefour: pedido com valor de venda abaixo de 500,00 paga 4,00 fixos
+var CRF={limite:500,fixo:4};
+function fixoPed(k,P){return k.id==="crf"&&P>0&&P<CRF.limite?CRF.fixo:0}
+// preço calculado sem a taxa fixa (p0) e com ela (p1): abaixo do limite vale o preço com a taxa; se a taxa empurrar para cima do limite, basta o próprio limite
+function comFixo(k,p0,p1){if(k.id!=="crf"||!(p0<CRF.limite))return p0;return p1<CRF.limite?p1:CRF.limite}
 function margemC(k,s,c,P){
   if(!c||!(P>0)||s.G==null) return null;
   var v=nz(c.verba),fr=nz(c.frete),com=nz(c.com),ads=nz(c.ads),I=nz(s.I),J=nz(s.J),K=nz(s.K);
   if(k.kind==="ml") return (P-s.G*(1-v)-fr-(ads+com+I+J)*P)/P+nz(c.acr)/P+nz(c.rebB)/P;
   if(k.tt){var t=ttCustos(c,P),Pt=P*(1-nz(c.bol));if(!(Pt>0))return null;return (Pt-s.G*(1-v)-fr-t.fixo-(I+J+t.com+ads)*Pt)/Pt+nz(c.acr)/P}
-  if(k.kind==="bol"){var Pp=P*(1-nz(c.bol)); if(!(Pp>0)) return null; return (Pp-s.G*(1-v)-fr-(I+J+com+ads)*Pp)/Pp+nz(c.acr)/P;}
+  if(k.kind==="bol"){var Pp=P*(1-nz(c.bol)); if(!(Pp>0)) return null; return (Pp-s.G*(1-v)-fr-fixoPed(k,P)-(I+J+com+ads)*Pp)/Pp+nz(c.acr)/P;}
   return 1-(nz(c.q)+com+I+J+K+fr/P+ads+nz(c.ao)*com)-s.G/P+nz(c.acr)/P-nz(c.ai)+v;
 }
 function precoParaC(k,s,c,m){
@@ -415,7 +420,7 @@ function precoParaC(k,s,c,m){
   var v=nz(c.verba),fr=nz(c.frete),com=nz(c.com),ads=nz(c.ads),I=nz(s.I),J=nz(s.J),K=nz(s.K),d,p;
   if(k.kind==="ml"){d=1-(ads+com+I+J)-m; p=(s.G*(1-v)+fr-nz(c.acr))/d;}
   else if(k.tt){p=ttPreco(c,s.G*(1-v)+fr-nz(c.acr),I+J+ads+nz(c.bol),m);return (p>0&&isFinite(p))?p:null}
-  else if(k.kind==="bol"){d=1-(I+J+com+ads)-m; p=((s.G*(1-v)+fr)/(1-nz(c.bol))-nz(c.acr))/d;}
+  else if(k.kind==="bol"){d=1-(I+J+com+ads)-m; p=((s.G*(1-v)+fr)/(1-nz(c.bol))-nz(c.acr))/d;if(d>0)p=comFixo(k,p,((s.G*(1-v)+fr+CRF.fixo)/(1-nz(c.bol))-nz(c.acr))/d);}
   else{d=1-(nz(c.q)+com+I+J+K+ads+nz(c.ao)*com)-nz(c.ai)+v-m; p=(s.G+fr-nz(c.acr))/d;}
   return (d>0&&p>0&&isFinite(p))?p:null;
 }
@@ -427,7 +432,7 @@ function recalc(k,s,c,alvo,alvoMin){
   // Preço padrão: markup sobre o preço de compra (com desconto de compra); preço mínimo: sobre o custo líquido
   if(k.tt){var rt=I+J+K+ads,pp=ttPreco(c,F+nz(c.frete),rt,alvo/100),pm=ttPreco(c,liq+nz(c.frete),rt+nz(c.bol),alvoMin/100);if(pp==null||pm==null)return null;return {padrao:pp-nz(c.acr),min:pm-nz(c.acr)}}
   if(k.kind==="bol"){var r=I+J+K+com+ads,b=nz(c.bol);dp=100-(((k.id==="cb"||k.comoCb)?r+b:r)*100+alvo);dm=100-((r+b)*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
-    return {padrao:mk*F+fr-nz(c.acr),min:mkm*liq+fr-nz(c.acr)};}
+    return {padrao:comFixo(k,mk*F+fr,mk*(F+CRF.fixo)+fr)-nz(c.acr),min:comFixo(k,mkm*liq+fr,mkm*(liq+CRF.fixo)+fr)-nz(c.acr)};}
   if(k.kind==="ml"){var r2=I+J+K+com;dp=100-(r2*100+alvo);dm=100-(r2*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
     return {padrao:(mk*F*(1-nz(c.verba))+fr)*(1+ads),min:(mkm*liq+fr)*(1+ads)-nz(c.acr)};}
   var w=I+J+K+com+nz(c.q)+ads;dp=100-(w*100+alvo);dm=100-((w+nz(c.ai))*100+alvoMin);if(!(dp>0)||!(dm>0))return null;mk=100/dp;mkm=100/dm;fr=nz(c.frete)*mk;
@@ -444,7 +449,7 @@ function pct(n){return n==null?"—":(n*100).toLocaleString("pt-BR",{minimumFrac
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
 function balde(sku){var h=0;for(var i=0;i<sku.length;i++)h=(h*31+sku.charCodeAt(i))>>>0;var b=h%32;return "b"+(b<10?"0":"")+b}
 function vigenteEm(lista,ref){var b=null;(lista||[]).forEach(function(e){if(e.ini<=ref&&ref<=e.fim&&(!b||e.ord>b.ord))b=e});return b}
-window.__precificacao={idAnuncio:idAnuncio,emUso:emUso,acaoAtiva:function(a,b,c){return acaoAtiva(a,b,c)},chMeli:chMeli,ttCustos:ttCustos,ttPreco:ttPreco,efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
+window.__precificacao={idAnuncio:idAnuncio,emUso:emUso,acaoAtiva:function(a,b,c){return acaoAtiva(a,b,c)},chMeli:chMeli,ttCustos:ttCustos,ttPreco:ttPreco,CH:CH,efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
 
 /* ---------- estado ---------- */
 var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotação Widescreen HD+ HDMI VGA",marca:"BELMICRO TECNOLOGIA S/A",compra:329.9,desc:0,F:329.9,G:299.38,I:0.022,J:0.0925,K:0,ch:{
@@ -774,6 +779,8 @@ function atualizaLinha(id){
   limpa(L.prat);L.prat.appendChild(document.createTextNode(P>0?fmt(P):"—"));
   if(e&&e.aj&&e.aj.pp!=null)L.prat.appendChild(h("span",{class:"sub",text:e.pratPl!=null?"planilha "+fmt(e.pratPl):"definido aqui"}));
   else if(e&&e.pratDe)L.prat.title=(e.pratDe==="neg"?"Preço negociado em vigor":"Preço da campanha em vigor")+(e.pratPl!=null?" · planilha "+fmt(e.pratPl):"");
+  if(L.k.id==="crf"&&L.com&&e){var Pc=P>0?P:e.padrao,vx=L.com.querySelector(".fxp");if(vx)L.com.removeChild(vx);
+    if(fixoPed(L.k,Pc))L.com.appendChild(h("span",{class:"sub fxp",title:"Pedido com valor de venda abaixo de 500,00 paga 4,00 fixos no Carrefour",text:"+ 4,00 por pedido"}))}
   // TikTok Shop: uma comissão única, com tudo somado sobre o preço (comissão + taxa por item + frete grátis + campanha)
   if(L.k.tt&&L.com&&e){var Pt=P>0?P:(e.padrao>0?e.padrao:null);if(Pt){var tc=ttCustos(c,Pt),tot=tc.com+nz(c.ads)+tc.fixo/Pt;
     limpa(L.com);L.com.appendChild(document.createTextNode(pct(tot)));
@@ -957,11 +964,11 @@ function calcAcao(k,l,v,ref){
 }
 function baseDe(k,e,preco){
   return {preco:preco,com:e.c.com,frete:nz(e.c.frete),verba:nz(e.c.verba),ads:nz(e.c.ads),reb:nz(e.c.reb),vb:nz(e.c.vb),bm:nz(e.bm),bs:nz(e.bs),acr:nz(e.c.acr),
-    compra:e.d.compra,custo:e.d.G,dif:nz(e.d.I),pis:nz(e.d.J),padrao:e.padrao,min:e.min,fin:e.fin,vista:e.vista,margem:e.margem,mVista:margemVista(k,e,preco,e.fin),mMin:e.mMin,tt:!!k.tt};
+    compra:e.d.compra,custo:e.d.G,dif:nz(e.d.I),pis:nz(e.d.J),padrao:e.padrao,min:e.min,fin:e.fin,vista:e.vista,margem:e.margem,mVista:margemVista(k,e,preco,e.fin),mMin:e.mMin,tt:!!k.tt,fxp:fixoPed(k,preco)};
 }
 function linhasBase(k,b){
   var L=[["Preço da ação",fmt(b.preco)],["Preço final ao cliente",fmt(b.fin)],["Preço à vista",fmt(b.vista)],["Margem",pct(b.margem)],["Margem à vista",pct(b.mVista)],["Preço mínimo na base",fmt(b.min)],["Preço padrão na base",fmt(b.padrao)],
-    ["Preço de compra",fmt(b.compra)],["Custo líquido",fmt(b.custo)],["Comissão",pct(b.com)+(b.tt?" + 6,00 por item + frete grátis 6% (teto 50,00)":"")],["Outros custos do canal",pct(b.ads)],["Frete",fmt(b.frete)],["Verba do fornecedor",pct(b.verba)],
+    ["Preço de compra",fmt(b.compra)],["Custo líquido",fmt(b.custo)],["Comissão",pct(b.com)+(b.tt?" + 6,00 por item + frete grátis 6% (teto 50,00)":"")+(b.fxp?" + "+fmt(b.fxp)+" por pedido":"")],["Outros custos do canal",pct(b.ads)],["Frete",fmt(b.frete)],["Verba do fornecedor",pct(b.verba)],
     ["PIX/boleto canal",pct(b.bm)],["PIX/boleto Sanbox",pct(b.bs)],["DIFAL",pct(b.dif)],["PIS/Cofins",pct(b.pis)],["Margem mínima do canal",pct(b.mMin)]];
   if(k&&(k.kind==="ml"||k.kind==="mgl"))L.splice(13,0,["Rebate",pct(b.reb)]);if(k&&k.id==="shp")L.splice(13,0,["Verba do canal em valor",fmt(b.vb)]);if(!k||temAcr(k))L.splice(12,0,["Acréscimo de frete",fmt(b.acr)]);
   return L;
