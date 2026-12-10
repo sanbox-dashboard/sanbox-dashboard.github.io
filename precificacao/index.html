@@ -177,7 +177,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
   <div id="acaoBox" class="card" hidden></div>
   <div class="card wrap">
     <h2 style="font-size:16px;margin-bottom:8px">Promoções ativas e passadas por canal</h2>
-    <table id="tPromo"><thead><tr><th>Canal</th><th>Anúncio</th><th>Tipo</th><th>Promoção</th><th>Início</th><th>Fim</th><th class="num">Preço ou comissão</th><th>Situação na data</th></tr></thead><tbody></tbody></table>
+    <table id="tPromo"><thead><tr><th>Canal</th><th>Anúncio</th><th>Tipo</th><th>Promoção</th><th>Início</th><th>Fim</th><th class="num">Comissão ou rebate</th><th class="num">Preço final</th><th>Situação na data</th></tr></thead><tbody></tbody></table>
   </div>
 </section>
 
@@ -724,15 +724,15 @@ function rCalc(){
         td.appendChild(h("div",null,h("strong",{text:"Ação "+a.nome}),dBR(a.ini)+" a "+dBR(a.fim)+" · preço "+fmt(a.preco)+" · margem "+pct(av?av.m:null),h("span",{class:"pill "+(a.ini>ref?"neutral":"good"),text:sitAcao(a,ref)}),av?h("span",{class:"pill "+av.cl,text:av.t}):null,conflito(a)?h("span",{class:"pill warn",text:"Período sobreposto a outra ação"}):null,bt))});
       tb.appendChild(h("tr",{class:"det"},td));
     }
-    ((S.neg[k.id]||{})[l]||[]).forEach(function(n){var v=e&&e.neg===n;promo.push({o:ordem,k:k,l:l,tipo:"Comissão negociada",nome:n.ev||"Negociação",ini:n.ini,fim:n.fim,val:pct(n.com),sit:v?"Vigente":ref<n.ini?"Futura":ref>n.fim?"Encerrada":"Substituída por outra mais recente",cl:v?"good":"neutral"})});
-    promosDe(l,k.id).forEach(function(p){var sp=sitPromo(p,ref);promo.push({o:ordem,k:k,l:l,tipo:"Campanha Meli",nome:p.nome+(p.mlb?" · "+p.mlb:""),ini:p.ini,fim:p.fim,val:fmt(p.preco)+(p.reb>0?" · rebate "+pct(p.reb):""),sit:sp,cl:sp==="Vigente"?"good":"neutral"})});
-    S.acoes.forEach(function(a){if(a.del||a.sku!==l||a.ch!==k.id)return;var si=sitAcao(a,ref);promo.push({o:ordem,k:k,l:l,tipo:"Ação promocional",nome:a.nome+(a.obs?" · "+a.obs:""),ini:a.ini,fim:a.fim,val:fmt(a.preco),sit:si,cl:si==="Ativa"?"good":"neutral"})});
+    ((S.neg[k.id]||{})[l]||[]).forEach(function(n){var v=e&&e.neg===n;promo.push({o:ordem,k:k,l:l,tipo:"Comissão negociada",nome:n.ev||"Negociação",ini:n.ini,fim:n.fim,val:"comissão "+pct(n.com),pf:n.preco!=null?fmt(n.preco):"—",sit:v?"Vigente":ref<n.ini?"Futura":ref>n.fim?"Encerrada":"Substituída por outra mais recente",cl:v?"good":"neutral"})});
+    promosDe(l,k.id).forEach(function(p){var sp=sitPromo(p,ref);promo.push({o:ordem,k:k,l:l,tipo:"Campanha Meli",nome:p.nome+(p.mlb?" · "+p.mlb:""),ini:p.ini,fim:p.fim,val:p.reb>0?"rebate "+pct(p.reb)+(p.rebV>0?" ("+fmt(p.rebV)+")":""):"—",pf:fmt(p.preco),sit:sp,cl:sp==="Vigente"?"good":"neutral"})});
+    S.acoes.forEach(function(a){if(a.del||a.sku!==l||a.ch!==k.id)return;var si=sitAcao(a,ref);promo.push({o:ordem,k:k,l:l,tipo:"Ação promocional",nome:a.nome+(a.obs?" · "+a.obs:""),ini:a.ini,fim:a.fim,val:!a.base?"—":tipoX(k)==="reb"?(a.base.reb>0?"rebate "+pct(a.base.reb):"—"):tipoX(k)==="com"?"comissão "+pct(a.base.com):(a.base.vb>0?"verba "+fmt(a.base.vb):"—"),pf:fmt(a.base&&a.base.fin!=null?a.base.fin:a.preco),sit:si,cl:si==="Ativa"?"good":"neutral"})});
   })});
   // vigentes de todos os canais empilhadas no topo; depois as futuras e, por último, as encerradas
   function grau(x){return (x.sit==="Vigente"||x.sit==="Ativa")?0:x.sit==="Futura"?1:2}
   promo.sort(function(a,b){return grau(a)-grau(b)||a.o-b.o||(a.fim<b.fim?1:a.fim>b.fim?-1:0)});
-  promo.slice(0,150).forEach(function(x){tn.appendChild(h("tr",null,h("td",{class:"canal",text:x.k.nome}),h("td",{text:x.l}),h("td",{text:x.tipo}),h("td",{text:x.nome}),h("td",{text:dBR(x.ini)}),h("td",{text:dBR(x.fim)}),h("td",{class:"num",text:x.val}),h("td",null,h("span",{class:"pill "+x.cl,text:x.sit}))))});
-  if(!promo.length)tn.appendChild(h("tr",null,h("td",{colspan:"8",class:"muted",text:"Nenhuma promoção, campanha ou negociação registrada para este SKU"+(fc?" neste canal":"")+"."})));
+  promo.slice(0,150).forEach(function(x){tn.appendChild(h("tr",null,h("td",{class:"canal",text:x.k.nome}),h("td",{text:x.l}),h("td",{text:x.tipo}),h("td",{text:x.nome}),h("td",{text:dBR(x.ini)}),h("td",{text:dBR(x.fim)}),h("td",{class:"num",text:x.val}),h("td",{class:"num"},h("strong",{text:x.pf})),h("td",null,h("span",{class:"pill "+x.cl,text:x.sit}))))});
+  if(!promo.length)tn.appendChild(h("tr",null,h("td",{colspan:"9",class:"muted",text:"Nenhuma promoção, campanha ou negociação registrada para este SKU"+(fc?" neste canal":"")+"."})));
 
 }
 // Preço praticado, preço final, preço à vista, margem e situação da linha mostram o que está valendo (planilha ou gravado no SKU)
