@@ -247,7 +247,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
     <div class="field" style="flex:1 1 260px"><label for="rNome">Nome do produto</label><input id="rNome" type="text" autocomplete="off" placeholder="Ex.: Lavadora 12kg nova"></div>
     <div class="field"><label for="rMarca">Marca</label><input id="rMarca" type="text" autocomplete="off" style="width:160px"></div>
     <div class="field"><label for="rCompra">Preço de compra</label><input id="rCompra" type="text" inputmode="decimal" autocomplete="off" style="width:130px"></div>
-    <div class="field"><label for="rRef">SKU de referência (frete e categoria)</label><input id="rRef" type="text" autocomplete="off" style="width:170px" placeholder="Ex.: TI1529"></div>
+    <div class="field" style="position:relative;flex:0 1 300px"><label for="rRef">SKU de referência (frete e categoria)</label><input id="rRef" type="search" autocomplete="off" style="width:100%" placeholder="Busque por SKU ou nome"><div id="rSug" class="sug" hidden></div></div>
     <button id="btRasc" class="btn pri" type="button">Salvar rascunho</button>
     <button id="btRascNovo" class="btn" type="button">Novo rascunho</button>
   </div>
@@ -1154,7 +1154,7 @@ function rRasc(){
   if(document.activeElement!==$("rCompra"))$("rCompra").value=r.compra>0?fmtCel(r.compra,0):"";if(document.activeElement!==$("rRef"))$("rRef").value=r.ref||"";
   $("btRasc").textContent=r.id?"Salvar alterações":"Salvar rascunho";
   var s=prodRasc(r),rp=s._ref,info=$("rInfo");
-  info.textContent=(r.id?"Editando o rascunho salvo \""+(r.nome||"sem nome")+"\". ":"")+(r.ref?(rp?"Referência "+rp.sku+": "+(rp.nome||"")+". Frete, categoria do Meli e impostos vêm deste SKU.":"SKU de referência "+String(r.ref).toUpperCase()+" não encontrado; frete zero em todos os canais."):"Sem SKU de referência: frete zero em todos os canais e Meli sem categoria.")+" Nada aqui altera a calculadora, a tabela completa ou o histórico.";
+  info.textContent=(r.id?"Editando o rascunho salvo \""+(r.nome||"sem nome")+"\". ":"")+(r.ref?(rp?"Referência "+rp.sku+": "+(rp.nome||"")+". Frete, categoria do Meli e impostos vêm deste SKU.":"Nenhum produto com o código "+String(r.ref).toUpperCase()+": escolha um da lista de sugestões. Enquanto isso, frete zero em todos os canais."):"Sem SKU de referência: frete zero em todos os canais e Meli sem categoria.")+" Nada aqui altera a calculadora, a tabela completa ou o histórico.";
   if(!S.par){tb.appendChild(h("tr",null,h("td",{class:"muted",text:"Os parâmetros dos canais ainda estão carregando."})));rRascs();return}
   th.appendChild($("tCalc").tHead.rows[0].cloneNode(true));
   CH.forEach(function(k){if(!s.ch[k.id])return;var v=r.v[k.id]||(r.v[k.id]={}),tp=tipoX(k),e0=efRasc(s,k,v);if(!e0)return;
@@ -1194,6 +1194,16 @@ function rRascs(){
   var tmr=null;function muda(){var r=S.rasc;r.nome=$("rNome").value.trim();r.marca=$("rMarca").value.trim();r.compra=num($("rCompra").value);r.ref=$("rRef").value.trim().toUpperCase();clearTimeout(tmr);tmr=setTimeout(rRasc,250)}
   ["rNome","rMarca"].forEach(function(id){$(id).addEventListener("input",function(){S.rasc[id==="rNome"?"nome":"marca"]=$(id).value.trim()})});
   ["rCompra","rRef"].forEach(function(id){$(id).addEventListener("input",muda)});
+  // busca do SKU de referência por código ou nome, mostrando o nome do produto
+  function sugRef(){var q=norm($("rRef").value.trim()),box=$("rSug");limpa(box);if(!q){box.hidden=true;return}
+    var a=[],b=[],i,x;for(i=0;i<S.skus.length&&a.length<10;i++){x=S.skus[i];if(norm(x.sku).indexOf(q)===0)a.push(x)}
+    for(i=0;i<S.skus.length&&a.length+b.length<10;i++){x=S.skus[i];if(a.indexOf(x)<0&&(x._n||(x._n=norm(x.sku+" "+x.nome+" "+x.marca))).indexOf(q)>=0)b.push(x)}
+    a.concat(b).forEach(function(x){var bt=h("button",{type:"button"},h("b",{text:x.sku}),h("span",{text:x.nome||""}));bt.addEventListener("click",function(){$("rRef").value=x.sku;S.rasc.ref=x.sku;box.hidden=true;clearTimeout(tmr);rRasc()});box.appendChild(bt)});
+    if(!box.firstChild)box.appendChild(h("div",{class:"muted",style:"padding:10px 12px",text:S.vivo?"Nenhum produto encontrado.":"Os produtos ainda estão carregando."}));
+    box.hidden=false}
+  $("rRef").addEventListener("input",sugRef);$("rRef").addEventListener("focus",function(){if($("rRef").value.trim())sugRef()});
+  $("rRef").addEventListener("keydown",function(e){if(e.key==="Enter"){var b=$("rSug").querySelector("button");if(b)b.click()}if(e.key==="Escape")$("rSug").hidden=true});
+  document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest("#rRef, #rSug"))$("rSug").hidden=true});
   $("btRascNovo").addEventListener("click",function(){S.rasc={id:null,nome:"",marca:"",compra:null,ref:"",v:{}};["rNome","rMarca","rCompra","rRef"].forEach(function(id){$(id).value=""});rRasc()});
   $("btRasc").addEventListener("click",async function(){
     var r=S.rasc,info=$("rInfo");r.nome=$("rNome").value.trim();r.marca=$("rMarca").value.trim();r.compra=num($("rCompra").value);r.ref=$("rRef").value.trim().toUpperCase();
