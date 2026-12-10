@@ -173,6 +173,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
     </table>
   </div>
   <p class="nota" id="calcMsg"></p>
+  <div id="acaoBox" class="card" hidden></div>
   <div class="card wrap">
     <h2 style="font-size:16px;margin-bottom:8px">Promoções ativas e passadas por canal</h2>
     <table id="tPromo"><thead><tr><th>Canal</th><th>Anúncio</th><th>Tipo</th><th>Promoção</th><th>Início</th><th>Fim</th><th class="num">Preço ou comissão</th><th>Situação na data</th></tr></thead><tbody></tbody></table>
@@ -414,7 +415,7 @@ var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotaç�
  mgl:{verba:0,com:.14,frete:0,q:0,ads:.02,alvo:13,alvoMin:10,padrao:507.74,min:483.63,prat:949.9,ai:0,margem:.4047,final:820.71,acr:0,ao:.04,reb:.04,bm:.04,bs:.06},
  shp:{verba:0,com:.14,frete:0,ads:.02,padrao:538.95,min:478.63,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0},
  amz:{verba:0,com:.11,frete:0,ads:.028,padrao:518.41,min:462.37,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0}}};
-var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null};
+var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null};
 S.porSku[EXEMPLO.sku]=EXEMPLO;
 
 /* ---------- DOM util ---------- */
@@ -636,6 +637,7 @@ function avalia(a,ref){ // margem e situação de preço de uma ação, com a co
 var linhasCalc={};
 function selecionar(s){S.sel=s;S.sim={};$("q").value="";$("sug").hidden=true;rCalc()}
 function rCalc(){
+  if(S.acaoF&&S.acaoF.sku!==S.sel.sku){S.acaoF=null;rAcaoBox()}
   var s=S.sel,ref=S.ref,sI=comImpostos(s);$("pSku").textContent=s.sku;
   if(s.novo)$("pSku").appendChild(h("span",{class:"pill warn",style:"margin-left:8px",text:"Novo: ainda sem linha na planilha de preços"}));
   var es=S.est[s.sku];$("pNome").textContent=s.nome||"";$("pMarca").textContent=s.marca||"";
@@ -665,7 +667,8 @@ function rCalc(){
     else if(e&&e.fonteCom==="padrao")tdCom.appendChild(h("span",{class:"sub",text:"editada nos parâmetros"}));
     else if(e&&e.fonteCom==="cat")tdCom.appendChild(h("span",{class:"sub",text:"pela categoria"}));
     if(k.tt){tdCom.title="Abaixo de 50,00: comissão de 10% e 4,00 por item. Frete Grátis: 6% do preço, limitado a 50,00 por produto.";tdCom.appendChild(h("span",{class:"sub",text:"+ 6,00 por item"}));tdCom.appendChild(h("span",{class:"sub",text:"+ frete grátis 6% (teto 50,00)"}));tdCom.appendChild(h("span",{class:"sub",text:"+ campanha "+pct(c.ads)}))}
-    if(e){var bAj=h("button",{type:"button",class:"mini",style:"margin-top:4px",text:S.edit===id?"Fechar ajuste":"Ajustar"});bAj.addEventListener("click",function(){S.edit=S.edit===id?null:id;rCalc()});tdC.appendChild(h("span",{class:"sub"},bAj))}
+    if(e){var bAj=h("button",{type:"button",class:"mini",style:"margin-top:4px",text:S.edit===id?"Fechar ajuste":"Ajustar"});bAj.addEventListener("click",function(){S.edit=S.edit===id?null:id;rCalc()});tdC.appendChild(h("span",{class:"sub"},bAj));
+      var bAc=h("button",{type:"button",class:"mini",style:"margin-top:4px",title:"Calcular um preço de ação (oferta relâmpago, campanha) sem mexer no preço praticado e gravar com a base de cálculo",text:"Calcular ação"});bAc.addEventListener("click",function(){S.acaoF={ch:k.id,l:l,sku:S.sel.sku};rAcaoBox();try{$("acaoBox").scrollIntoView({behavior:"smooth",block:"center"})}catch(x){}});tdC.appendChild(h("span",{class:"sub"},bAc))}
     tb.appendChild(h("tr",null,tdC,tdCom,celFrete(k,l,e),celVerba(e,c),
       tdPad,tdMin,tdPrat,tdFin,
       celPix(k,l,e,"bm"),celPix(k,l,e,"bs"),
@@ -683,6 +686,7 @@ function rCalc(){
       else if(e.neg){var n=e.neg,tx="Comissão negociada "+pct(n.com)+" de "+dBR(n.ini)+" a "+dBR(n.fim)+(n.ev?" ("+n.ev+")":"")+"."+(n.preco!=null?" Preço negociado a prazo "+fmt(n.preco)+(n.pix!=null?", PIX "+fmt(n.pix):"")+".":"")+(e.recalc?" Padrão, mínimo e margem recalculados com ela.":" Margem recalculada com ela.")+(n.obs?" "+n.obs+".":"");
         var dv=h("div",null,tx);if(n.preco!=null){var b0=h("button",{type:"button",class:"mini",text:"Usar o preço negociado"});b0.addEventListener("click",function(){defineCampo(k,l,"pp",n.preco).then(function(r){registra([r]);rCalc()})});dv.appendChild(b0)}td.appendChild(dv)}
       acs.forEach(function(a){var av=avalia(a,ref),bt=h("button",{type:"button",class:"mini",text:"Usar este preço"});
+        if(a.base){var fa=faixa(a.base.margem,{mMin:a.base.mMin});av={m:a.base.margem,cl:fa.cl,t:fa.t+" (base gravada)"}}
         bt.addEventListener("click",function(){defineCampo(k,l,"pp",a.preco).then(function(r){registra([r]);rCalc()})});
         td.appendChild(h("div",null,h("strong",{text:"Ação "+a.nome}),dBR(a.ini)+" a "+dBR(a.fim)+" · preço "+fmt(a.preco)+" · margem "+pct(av?av.m:null),h("span",{class:"pill "+(a.ini>ref?"neutral":"good"),text:sitAcao(a,ref)}),av?h("span",{class:"pill "+av.cl,text:av.t}):null,conflito(a)?h("span",{class:"pill warn",text:"Período sobreposto a outra ação"}):null,bt))});
       tb.appendChild(h("tr",{class:"det"},td));
@@ -801,6 +805,72 @@ function prevAcao(){
   el.appendChild(h("span",{class:"pill "+av.cl,text:av.t}));return p;
 }
 ["aSku","aCanal","aPreco","aIni","aFim"].forEach(function(id){$(id).addEventListener("input",prevAcao)});
+/* ---------- calcular e gravar uma ação a partir da calculadora ---------- */
+// Refaz a conta do canal com os valores da ação, sem alterar nada do que está gravado no SKU
+function calcAcao(k,l,v,ref){
+  var chave=chaveAj(k.id,l),g=S.aj[chave],n={ch:k.id,sku:l},e=null;CAMPOS.forEach(function(c){n[c]=g&&g[c]!=null?g[c]:null});
+  ["com","fr","bm","bs","ac","rb","vb"].forEach(function(c){if(v[c]!=null)n[c]=v[c]});n.pp=v.preco;
+  S.aj[chave]=n;try{e=efetivo(S.porSku[l]||produtoDe(l)||S.sel,k,l,ref)}finally{if(g)S.aj[chave]=g;else delete S.aj[chave]}
+  return e;
+}
+function baseDe(k,e,preco){
+  return {preco:preco,com:e.c.com,frete:nz(e.c.frete),verba:nz(e.c.verba),ads:nz(e.c.ads),reb:nz(e.c.reb),vb:nz(e.c.vb),bm:nz(e.bm),bs:nz(e.bs),acr:nz(e.c.acr),
+    compra:e.d.compra,custo:e.d.G,dif:nz(e.d.I),pis:nz(e.d.J),padrao:e.padrao,min:e.min,fin:e.fin,vista:e.vista,margem:e.margem,mVista:margemVista(k,e,preco,e.fin),mMin:e.mMin,tt:!!k.tt};
+}
+function linhasBase(k,b){
+  var L=[["Preço da ação",fmt(b.preco)],["Preço final ao cliente",fmt(b.fin)],["Preço à vista",fmt(b.vista)],["Margem",pct(b.margem)],["Margem à vista",pct(b.mVista)],["Preço mínimo na base",fmt(b.min)],["Preço padrão na base",fmt(b.padrao)],
+    ["Preço de compra",fmt(b.compra)],["Custo líquido",fmt(b.custo)],["Comissão",pct(b.com)+(b.tt?" + 6,00 por item + frete grátis 6% (teto 50,00)":"")],["Outros custos do canal",pct(b.ads)],["Frete",fmt(b.frete)],["Verba do fornecedor",pct(b.verba)],
+    ["PIX/boleto canal",pct(b.bm)],["PIX/boleto Sanbox",pct(b.bs)],["DIFAL",pct(b.dif)],["PIS/Cofins",pct(b.pis)],["Margem mínima do canal",pct(b.mMin)]];
+  if(k&&(k.kind==="ml"||k.kind==="mgl"))L.splice(13,0,["Rebate",pct(b.reb)]);if(k&&k.id==="shp")L.splice(13,0,["Verba do canal em valor",fmt(b.vb)]);if(!k||temAcr(k))L.splice(12,0,["Acréscimo de frete",fmt(b.acr)]);
+  return L;
+}
+function gradeBase(k,b){var g=h("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 18px;font-size:13px"});
+  linhasBase(k,b).forEach(function(x){g.appendChild(h("div",null,h("span",{class:"muted",text:x[0]+": "}),h("strong",{text:x[1]})))});return g}
+function rAcaoBox(){
+  var box=$("acaoBox"),f=S.acaoF;limpa(box);if(!f){box.hidden=true;return}
+  var k=chDe(f.ch),l=f.l,e0=k?efetivo(S.sel,k,l,S.ref):null;if(!k||!e0){box.hidden=true;S.acaoF=null;return}
+  box.hidden=false;var tp=tipoX(k),ins={},est="font:inherit;border:1px solid var(--line-strong);border-radius:6px;padding:6px 8px;background:var(--surface);color:var(--ink)";
+  function campo(id,rot,val,larg,tipo){var i=h("input",{type:tipo||"text",style:est+";width:"+larg+"px","aria-label":rot});if(val!=null)i.value=val;if(!tipo)i.setAttribute("inputmode","decimal");ins[id]=i;return h("div",{class:"field"},h("label",{text:rot}),i)}
+  box.appendChild(h("h2",{style:"font-size:16px;margin-bottom:4px",text:"Calcular ação: "+k.nome+" · "+l}));
+  box.appendChild(h("p",{class:"nota",style:"margin-bottom:10px",text:"Monte o preço da oferta com a base que quiser. O preço praticado e os ajustes do SKU não mudam. Ao gravar, a ação fica registrada com toda a base de cálculo usada aqui."}));
+  var l1=h("div",{class:"filters",style:"margin-bottom:8px"}),l2=h("div",{class:"filters",style:"margin-bottom:8px"});
+  l1.appendChild(campo("nome","Nome da ação","",200,"text"));ins.nome.placeholder="Ex.: Oferta Relâmpago";ins.nome.removeAttribute("inputmode");
+  l1.appendChild(campo("ini","Início",S.ref,150,"date"));l1.appendChild(campo("fim","Fim",S.ref,150,"date"));l1.appendChild(campo("obs","Observação","",220,"text"));ins.obs.removeAttribute("inputmode");
+  l2.appendChild(campo("preco","Preço da ação",e0.c.prat!=null?fmtCel(e0.c.prat,0):"",110));
+  l2.appendChild(campo("com","Comissão %",pctOut(e0.c.com),80));
+  if(tp==="reb")l2.appendChild(campo("rb","Rebate %",pctOut(nz(e0.c.reb)),80));
+  if(tp==="verba")l2.appendChild(campo("vb","Verba do canal (valor)",fmtCel(nz(e0.c.vb),0),100));
+  l2.appendChild(campo("bm","PIX/boleto canal %",pctOut(e0.bm),80));l2.appendChild(campo("bs","PIX/boleto Sanbox %",pctOut(e0.bs),80));
+  l2.appendChild(campo("fr","Frete",fmtCel(nz(e0.c.frete),0),90));
+  if(temAcr(k))l2.appendChild(campo("ac","Acréscimo de frete",fmtCel(nz(e0.c.acr),0),90));
+  box.appendChild(l1);box.appendChild(l2);
+  var res=h("div",{style:"margin:6px 0 10px"}),msg=h("span",{class:"muted",style:"font-size:13px"}),bG=h("button",{type:"button",class:"btn pri",text:"Gravar ação"}),bC=h("button",{type:"button",class:"btn",text:"Fechar"});
+  box.appendChild(res);box.appendChild(h("div",{style:"display:flex;gap:12px;align-items:center;flex-wrap:wrap"},bG,bC,msg));
+  function le(){var v={preco:num(ins.preco.value)},erro=null;
+    [["com",1],["rb",1],["bm",1],["bs",1],["vb",0],["fr",0],["ac",0]].forEach(function(c){if(!ins[c[0]])return;var t=String(ins[c[0]].value).trim();if(!t){v[c[0]]=0;return}var x=c[1]?pctIn(t):num(t);if(x==null||x<0||(c[1]&&x>=1))erro=c[0];else v[c[0]]=x});
+    return {v:v,erro:erro}}
+  function conta(){var r=le();limpa(res);if(r.erro){res.appendChild(h("span",{class:"pill bad",text:"Valor inválido em um dos campos"}));return null}
+    if(!(r.v.preco>0)){res.appendChild(h("span",{class:"muted",text:"Informe o preço da ação para ver a margem."}));return null}
+    var e=calcAcao(k,l,r.v,ins.ini.value||S.ref);if(!e)return null;var b=baseDe(k,e,r.v.preco),fx=faixa(b.margem,e);
+    res.appendChild(h("div",{style:"margin-bottom:8px"},h("span",{class:"pill "+fx.cl,text:fx.t}),b.min!=null&&b.fin!=null&&b.fin<b.min-0.005?h("span",{class:"pill warn",style:"margin-left:6px",text:"Preço final abaixo do mínimo ("+fmt(b.min)+")"}):null,
+      e0.c.prat!=null?h("span",{class:"muted",style:"margin-left:10px;font-size:13px",text:"Preço praticado hoje: "+fmt(e0.c.prat)+" · margem "+pct(e0.margem)}):null));
+    res.appendChild(gradeBase(k,b));return {b:b,v:r.v}}
+  Object.keys(ins).forEach(function(id){ins[id].addEventListener("input",conta);if(ins[id].type!=="date"&&id!=="nome"&&id!=="obs")ins[id].addEventListener("focus",function(){try{ins[id].select()}catch(x){}})});
+  conta();
+  bC.addEventListener("click",function(){S.acaoF=null;rAcaoBox()});
+  bG.addEventListener("click",async function(){
+    var c=conta(),nome=ins.nome.value.trim(),ini=ins.ini.value,fim=ins.fim.value;
+    if(!c){msg.textContent="Confira os valores antes de gravar.";return}
+    if(!nome||!ini||!fim){msg.textContent="Preencha nome, início e fim.";return}
+    if(fim<ini){msg.textContent="A data de fim é anterior ao início.";return}
+    var db=await pegaDb();if(!db){msg.textContent="O cadastro de ações não está disponível nesta visualização.";return}
+    var a={id:"a"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),nome:nome,ch:k.id,sku:l,preco:Math.round(c.v.preco*100)/100,ini:ini,fim:fim,obs:ins.obs.value.trim(),t:Date.now(),del:false,por:quem(),bj:JSON.stringify(c.b)};
+    bG.disabled=true;
+    try{await db.doc("acoes/"+a.id).set(a);a.base=c.b;S.acoes.push(a);registra([{sku:a.sku,ch:a.ch,campo:"Ação criada: "+a.nome+" ("+dBR(a.ini)+" a "+dBR(a.fim)+")",de:null,para:a.preco}]);
+      $("calcMsg").textContent="Ação "+nome+" gravada para "+l+" em "+k.nome+", com a base de cálculo."+(conflito(a)?" Já existe outra ação deste SKU e canal no mesmo período; as duas ficam registradas.":"");S.acaoF=null;rAcaoBox();rAcoes();rCalc()}
+    catch(e){msg.textContent="Não foi possível gravar a ação ("+((e&&e.message)||"sem permissão de edição")+"). Nada foi salvo.";bG.disabled=false}
+  });
+}
 function rAcoes(){
   var ca=$("lCanal").value,st=$("lSit").value,q=norm($("lQ").value.trim()),tb=$("tAcoes").tBodies[0],ref=hojeISO();limpa(tb);
   var l=S.acoes.filter(function(a){var si=sitAcao(a,ref),p=produtoDe(a.sku);return (!ca||a.ch===ca)&&(!st||(st==="vivas"?(si==="Ativa"||si==="Futura"):si===st))&&(!q||norm(a.sku+" "+a.nome+" "+(p?p.nome:"")).indexOf(q)>=0)})
@@ -809,8 +879,13 @@ function rAcoes(){
     if(av&&!a.del)tdS.appendChild(h("span",{class:"pill "+av.cl,style:"margin-left:4px",text:av.t}));
     if(conflito(a))tdS.appendChild(h("span",{class:"pill warn",style:"margin-left:4px",text:"Período sobreposto"}));
     if(!a.del){var bt=h("button",{type:"button",class:"mini",text:"Excluir"});bt.addEventListener("click",function(){if(bt.getAttribute("data-ok")){excluirAcao(a,bt)}else{bt.setAttribute("data-ok","1");bt.textContent="Confirmar exclusão"}});tdB.appendChild(bt)}
-    tb.appendChild(h("tr",null,h("td",{class:"canal"},a.nome,a.obs?h("span",{class:"sub",text:a.obs}):null),h("td",{text:a.sku}),h("td",{text:p?p.nome:"Fora da planilha de preços"}),h("td",{text:k?k.nome:a.ch}),h("td",{text:dBR(a.ini)+" a "+dBR(a.fim)}),
-      h("td",{class:"num",text:fmt(a.preco)}),h("td",{class:"num",text:av?pct(av.e.c.com):"—"}),h("td",{class:"num",text:av?pct(av.m):"—"}),tdS,tdB))});
+    var b=a.base,det=null;
+    if(b){var fb=faixa(b.margem,{mMin:b.mMin});limpa(tdS);tdS.appendChild(h("span",{class:"pill "+(si==="Ativa"?"good":"neutral"),text:si}));if(!a.del)tdS.appendChild(h("span",{class:"pill "+fb.cl,style:"margin-left:4px",text:fb.t}));
+      if(conflito(a))tdS.appendChild(h("span",{class:"pill warn",style:"margin-left:4px",text:"Período sobreposto"}));
+      var bv=h("button",{type:"button",class:"mini",style:"margin-right:6px",text:S.acaoAberta===a.id?"Fechar base":"Ver base"});bv.addEventListener("click",function(){S.acaoAberta=S.acaoAberta===a.id?null:a.id;rAcoes()});tdB.insertBefore(bv,tdB.firstChild);
+      if(S.acaoAberta===a.id)det=h("tr",null,h("td",{colspan:"10",style:"background:var(--surface-2,transparent);padding:12px 14px"},h("div",{class:"muted",style:"font-size:12px;margin-bottom:8px",text:"Base de cálculo gravada em "+new Date(a.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+(a.por?" por "+a.por:"")}),gradeBase(k,b)))}
+    tb.appendChild(h("tr",null,h("td",{class:"canal"},a.nome,a.obs?h("span",{class:"sub",text:a.obs}):null,b?h("span",{class:"sub",text:"com base de cálculo"}):null),h("td",{text:a.sku}),h("td",{text:p?p.nome:"Fora da planilha de preços"}),h("td",{text:k?k.nome:a.ch}),h("td",{text:dBR(a.ini)+" a "+dBR(a.fim)}),
+      h("td",{class:"num",text:fmt(a.preco)}),h("td",{class:"num",text:b?pct(b.com):av?pct(av.e.c.com):"—"}),h("td",{class:"num",text:b?pct(b.margem):av?pct(av.m):"—"}),tdS,tdB));if(det)tb.appendChild(det)});
   if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"10",class:"muted",text:S.acoesMsg||"Nenhuma ação nesta seleção."})));
 }
 ["lCanal","lSit"].forEach(function(id){$(id).addEventListener("change",rAcoes)});$("lQ").addEventListener("input",rAcoes);
@@ -852,7 +927,7 @@ async function carregaAcoes(primeira){
     var db=await pegaDb();
     if(!db){if(primeira){S.acoesMsg="O cadastro de ações não está disponível nesta visualização. Abra a página no claude.ai.";$("btGravar").disabled=true;rAcoes()}return}
     var antes=JSON.stringify([S.acoes,S.ed,S.edImp,S.aj,S.catSku,S.catMarca]);
-    try{var sn=await db.collection("acoes").get(),l=[];(sn.docs||[]).forEach(function(d){var x=d.data();if(x&&x.id&&x.sku&&x.ch)l.push({id:String(x.id),nome:String(x.nome||""),ch:String(x.ch),sku:String(x.sku),preco:num(x.preco),ini:String(x.ini||""),fim:String(x.fim||""),obs:String(x.obs||""),t:num(x.t)||0,del:!!x.del})});
+    try{var sn=await db.collection("acoes").get(),l=[];(sn.docs||[]).forEach(function(d){var x=d.data();if(x&&x.id&&x.sku&&x.ch)l.push({id:String(x.id),nome:String(x.nome||""),ch:String(x.ch),sku:String(x.sku),preco:num(x.preco),ini:String(x.ini||""),fim:String(x.fim||""),obs:String(x.obs||""),t:num(x.t)||0,del:!!x.del,por:String(x.por||""),bj:typeof x.bj==="string"?x.bj:"",base:(function(){try{return x.bj?JSON.parse(x.bj):null}catch(e){return null}})()})});
       l.sort(function(a,b){return a.id<b.id?-1:1});S.acoes=l;S.acoesMsg="";$("btGravar").disabled=false}
     catch(e){if(primeira)S.acoesMsg="Não foi possível ler as ações gravadas agora ("+((e&&e.message)||"erro")+")."}
     try{var cd=await db.doc("config/comissoes").get();
@@ -876,7 +951,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)carr
 document.addEventListener("focusout",function(){setTimeout(function(){if(pendRender&&!digitando())redesenha()},300)});
 async function excluirAcao(a,bt){
   var db=await pegaDb();if(!db)return;bt.disabled=true;
-  try{await db.doc("acoes/"+a.id).set({id:a.id,nome:a.nome,ch:a.ch,sku:a.sku,preco:a.preco,ini:a.ini,fim:a.fim,obs:a.obs,t:a.t,del:true,tDel:Date.now()});a.del=true;registra([{sku:a.sku,ch:a.ch,campo:"Ação excluída: "+a.nome,de:a.preco,para:null}])}
+  try{await db.doc("acoes/"+a.id).set({id:a.id,nome:a.nome,ch:a.ch,sku:a.sku,preco:a.preco,ini:a.ini,fim:a.fim,obs:a.obs,t:a.t,del:true,tDel:Date.now(),por:a.por||"",bj:a.bj||""});a.del=true;registra([{sku:a.sku,ch:a.ch,campo:"Ação excluída: "+a.nome,de:a.preco,para:null}])}
   catch(e){$("aPrev").textContent="Não foi possível excluir a ação ("+((e&&e.message)||"sem permissão de edição")+")."}
   rAcoes();rCalc();
 }
