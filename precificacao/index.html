@@ -117,6 +117,25 @@ tbody tr:last-child td{border-bottom:0}
 td.simcol,th.simcol{background:var(--accent-soft)}
 th.simcol{color:var(--accent-text);background:var(--accent-soft)}
 .canal{font-weight:600;white-space:nowrap}
+/* calculadora, ação e rascunho: tabela achatada para caber em uma tela sem rolar para o lado */
+#tCalc,#tAcaoCalc,#tRasc{font-size:12.5px}
+#tCalc th,#tCalc td,#tAcaoCalc th,#tAcaoCalc td,#tRasc th,#tRasc td{padding:6px 5px}
+#tCalc th,#tAcaoCalc th,#tRasc th{font-size:10px;letter-spacing:.02em;line-height:1.2;white-space:normal;max-width:66px}
+#tCalc td.canal .pill{display:inline-block;margin:2px 0 0 0!important}
+#tCalc th:first-child,#tCalc td:first-child,#tAcaoCalc th:first-child,#tAcaoCalc td:first-child,#tRasc th:first-child,#tRasc td:first-child{padding-left:12px}
+#tCalc .sub,#tAcaoCalc .sub,#tRasc .sub{font-size:10.5px;line-height:1.2;white-space:normal}
+#tCalc td.num .sub,#tAcaoCalc td.num .sub,#tRasc td.num .sub{max-width:74px;margin-left:auto}
+#tCalc td.canal .sub,#tAcaoCalc td.canal .sub,#tRasc td.canal .sub{max-width:none}
+#tCalc td.canal .sub:has(button){display:inline-block;margin:3px 4px 0 0}
+#tCalc .mini{padding:1px 6px;font-size:11px}
+#tCalc .pill,#tAcaoCalc .pill,#tRasc .pill{font-size:11px;padding:2px 6px;white-space:normal;text-align:center}
+#tCalc td:last-child,#tAcaoCalc td:last-child,#tRasc td:last-child{max-width:112px}
+#tCalc .pix input,#tAcaoCalc .pix input,#tRasc .pix input{width:54px!important;padding:3px 4px}
+#tCalc .pix input[aria-label^="PIX"],#tAcaoCalc .pix input[aria-label^="PIX"],#tRasc .pix input[aria-label^="PIX"]{width:34px!important}
+#tCalc .sim input,#tAcaoCalc .sim input,#tRasc .sim input{width:70px!important;padding:4px 5px}
+#tCalc .sim input[aria-label^="Rebate"],#tCalc .sim input[aria-label^="Comiss"],#tAcaoCalc .sim input[aria-label^="Rebate"],#tAcaoCalc .sim input[aria-label^="Comiss"],#tRasc .sim input[aria-label^="Rebate"],#tRasc .sim input[aria-label^="Comiss"]{width:42px!important}
+#tCalc .sim input[aria-label^="Verba"],#tAcaoCalc .sim input[aria-label^="Verba"],#tRasc .sim input[aria-label^="Verba"],#tCalc .pix input[aria-label^="Acr"],#tAcaoCalc .sim input[aria-label^="Acr"],#tRasc .sim input[aria-label^="Acr"]{width:52px!important}
+#tCalc tr.det td{white-space:normal}
 .nota{font-size:13px;color:var(--muted);max-width:95ch;margin:0}
 .sub{display:block;font-size:12px;color:var(--muted);font-weight:400;font-family:var(--body)}
 tr.det td{background:var(--bg);font-size:13px;padding:6px 10px 8px 22px}
@@ -687,9 +706,9 @@ function rCalc(){
     var tdX=h("td",{class:"num simcol sim"},inX,h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="com"?"% de comissão":"verba em valor"}));
     var tdPad=h("td",{class:"num",text:fmt(e?e.padrao:null)}),tdMin=h("td",{class:"num",text:fmt(e?e.min:null)}),tdVis=h("td",{class:"num"}),tdMar=h("td",{class:"num"});
     var tdC=h("td",{class:"canal"},k.nome),uso=k.kind==="ml"?emUso(l,k.id,ref):null,idc=subId(l,k.id);
-    if(uso===true)tdC.appendChild(h("span",{class:"pill good",style:"margin-left:6px",title:"Envio usado agora neste anúncio, segundo o Histórico do Meli",text:"em uso"}));
-    if(uso===false)tdC.appendChild(h("span",{class:"pill neutral",style:"margin-left:6px",title:"O anúncio está rodando no outro tipo de envio",text:"fora de uso"}));
     if(idc)tdC.appendChild(idc);
+    if(uso===true)tdC.appendChild(h("span",{class:"sub"},h("span",{class:"pill good",title:"Envio usado agora neste anúncio, segundo o Histórico do Meli",text:"em uso"})));
+    if(uso===false)tdC.appendChild(h("span",{class:"sub"},h("span",{class:"pill neutral",title:"O anúncio está rodando no outro tipo de envio",text:"fora de uso"})));
     if(ls.length>1||l!==s.sku)tdC.appendChild(h("span",{class:"sub",text:"anúncio "+l}));
     if(acs.length)tdC.appendChild(h("span",{class:"pill "+(ativas>1?"warn":"neutral"),style:"margin-top:3px",text:ativas+(ativas===1?" ação ativa":" ações ativas")+(acs.length>ativas?" · "+(acs.length-ativas)+" futura"+(acs.length-ativas>1?"s":""):"")}));
     var tdCom=h("td",{class:"num"},pct(c.com));
@@ -703,7 +722,7 @@ function rCalc(){
     var xc=e?acaoAtiva(l,k.id,ref):null,tdReb=h("td",{class:"num"}),tdCamp=h("td",{class:"num simcol"});
     if(xc&&xc.reb>0){tdReb.appendChild(document.createTextNode(pct(xc.reb)));if(xc.rebV>0)tdReb.appendChild(h("span",{class:"sub",text:fmt(xc.rebV)+" da campanha"}))}
     else if(e&&nz(c.reb)>0){tdReb.appendChild(document.createTextNode(pct(c.reb)));tdReb.appendChild(h("span",{class:"sub",text:e.aj&&e.aj.rb!=null?"só este SKU":"da planilha"}))}else tdReb.textContent="—";
-    if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:150px;white-space:normal;margin-left:auto",text:((xc.meli||xc.neg)?"":"Ação ")+xc.a.nome+" · até "+dBR(xc.a.fim).slice(0,5)}));
+    if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:96px;white-space:normal;margin-left:auto",text:((xc.meli||xc.neg)?"":"Ação ")+xc.a.nome+" · até "+dBR(xc.a.fim).slice(0,5)}));
       if(xc.b&&xc.b.margem!=null)tdCamp.appendChild(h("span",{class:"sub"},pilMargem(xc.b.margem,{mMin:xc.b.mMin})))}else tdCamp.textContent="—";
     tb.appendChild(h("tr",null,tdC,tdCom,tdReb,celFrete(k,l,e),celVerba(e,c),
       tdPad,tdMin,tdPrat,tdFin,
@@ -804,7 +823,7 @@ function rotId(ch){return tipoMl(ch)?"MLB":ch==="amz"?"ASIN":ch==="cb"?"SKU Casa
 // Devolve true (este envio está em uso), false (o outro está) ou null (sem informação).
 function emUso(sku,ch,ref){var r=regMlb(sku,ch);if(!r||!r.linhas.length)return null;var me1=(ch==="me1p"||ch==="me1c"),v=r.linhas.filter(function(x){return x.ok&&x.ini&&x.ini<=ref&&ref<=x.fim});
   if(!v.length){var u=null;r.linhas.forEach(function(x){if(!u||x.n>u.n)u=x});v=[u]}return v.some(function(x){return x.me1===me1})}
-function subId(sku,ch){var id=idAnuncio(sku,ch);return id?h("span",{class:"sub",style:"font-family:var(--mono)",title:rotId(ch),text:(tipoMl(ch)?"":rotId(ch)+" ")+id}):null}
+function subId(sku,ch){var id=idAnuncio(sku,ch);return id?h("span",{class:"sub",style:"font-family:var(--mono)",title:rotId(ch),text:(ch==="amz"?"ASIN ":"")+id}):null}
 // Canal do sistema para uma linha do Histórico do Meli (Tipo Premium/Clássico e Envio ME1/ME2)
 function chMeli(tipo,envio){var p=/premium/i.test(tipo),c=/cl[aá]ssico/i.test(tipo);if(!p&&!c)return null;var me1=/me\s*1/i.test(envio);return me1?(p?"me1p":"me1c"):(p?"mlp":"mlc")}
 function sitPromo(p,ref){return !p.ok?(p.status||"Não aderida"):ref<p.ini?"Futura":ref>p.fim?"Encerrada":"Vigente"}
