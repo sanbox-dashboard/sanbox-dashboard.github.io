@@ -218,6 +218,9 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
     <div class="field"><label for="lCanal">Canal</label><select id="lCanal"></select></div>
     <div class="field"><label for="lSit">Situação</label><select id="lSit"><option value="vivas">Ativas e futuras</option><option value="Ativa">Ativas</option><option value="Futura">Futuras</option><option value="Encerrada">Encerradas</option><option value="Excluída">Excluídas</option><option value="">Todas</option></select></div>
     <div class="field" style="flex:1 1 220px"><label for="lQ">Filtrar por SKU, produto ou ação</label><input id="lQ" type="search" autocomplete="off"></div>
+    <button id="btExpAcoes" class="btn pri" type="button">Exportar para planilha</button>
+    <button id="btCopAcoes" class="btn" type="button">Copiar para colar</button>
+    <span id="expMsg" class="muted" style="font-size:13px;padding-bottom:8px"></span>
   </div>
   <div class="card wrap">
     <table id="tAcoes">
@@ -829,6 +832,18 @@ function prevAcao(){
   el.appendChild(h("span",{class:"pill "+av.cl,text:av.t}));return p;
 }
 ["aSku","aCanal","aPreco","aIni","aFim"].forEach(function(id){$(id).addEventListener("input",prevAcao)});
+$("btExpAcoes").addEventListener("click",function(){
+  var L=tabelaAcoes(),msg=$("expMsg");if(L.length<2){msg.textContent="Nenhuma ação neste filtro para exportar.";return}
+  var csv="\ufeff"+L.map(function(r){return r.map(function(c){c=String(c==null?"":c);return /[;"\n\r]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(";")}).join("\r\n");
+  try{var u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=h("a",{href:u,download:"acoes-promocionais-"+hojeISO()+".csv"});document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},4000);
+    msg.textContent=(L.length-1)+" ações exportadas. Se o download não começar, use Copiar para colar."}
+  catch(e){msg.textContent="O download não está disponível aqui. Use Copiar para colar."}
+});
+$("btCopAcoes").addEventListener("click",function(){
+  var L=tabelaAcoes(),msg=$("expMsg");if(L.length<2){msg.textContent="Nenhuma ação neste filtro para copiar.";return}
+  var t=L.map(function(r){return r.map(function(c){return String(c==null?"":c).replace(/[\t\n\r]+/g," ")}).join("\t")}).join("\n");
+  try{navigator.clipboard.writeText(t).then(function(){msg.textContent=(L.length-1)+" ações copiadas. Cole na planilha com Ctrl+V."},function(){msg.textContent="Não foi possível copiar."})}catch(e){msg.textContent="Não foi possível copiar."}
+});
 /* ---------- calcular e gravar uma ação a partir da calculadora ---------- */
 // Refaz a conta do canal com os valores da ação, sem alterar nada do que está gravado no SKU
 function calcAcao(k,l,v,ref){
@@ -911,10 +926,24 @@ function rAcaoBox(){
     catch(e){msg.textContent="Não foi possível gravar a ação ("+((e&&e.message)||"sem permissão de edição")+"). Nada foi salvo.";bG.disabled=false}
   });
 }
-function rAcoes(){
-  var ca=$("lCanal").value,st=$("lSit").value,q=norm($("lQ").value.trim()),tb=$("tAcoes").tBodies[0],ref=hojeISO();limpa(tb);
-  var l=S.acoes.filter(function(a){var si=sitAcao(a,ref),p=produtoDe(a.sku);return (!ca||a.ch===ca)&&(!st||(st==="vivas"?(si==="Ativa"||si==="Futura"):si===st))&&(!q||norm(a.sku+" "+a.nome+" "+(p?p.nome:"")).indexOf(q)>=0)})
+// ações que passam pelos filtros da aba (canal, situação e busca), na ordem em que aparecem
+function acoesFiltradas(ref){
+  var ca=$("lCanal").value,st=$("lSit").value,q=norm($("lQ").value.trim());
+  return S.acoes.filter(function(a){var si=sitAcao(a,ref),p=produtoDe(a.sku);return (!ca||a.ch===ca)&&(!st||(st==="vivas"?(si==="Ativa"||si==="Futura"):si===st))&&(!q||norm(a.sku+" "+a.nome+" "+(p?p.nome:"")).indexOf(q)>=0)})
     .sort(function(a,b){return a.ini<b.ini?1:a.ini>b.ini?-1:b.t-a.t});
+}
+// planilha das ações filtradas: mesmas colunas da tela, mais a base que não cabe na linha
+function tabelaAcoes(){
+  var ref=hojeISO(),n=function(v,pc){return v==null?"":(pc?v*100:v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false})};
+  var L=[["Ação","Observação","SKU","Produto","Marca","Canal","Início","Fim","Situação","Comissão %","Frete","Verba do fornecedor %","Preço padrão","Preço mínimo","Preço da ação","Preço final","PIX/boleto canal %","PIX/boleto Sanbox %","Preço à vista","Margem %","Margem à vista %","Rebate %","Verba do canal (valor)","Acréscimo de frete","Preço de compra","Custo líquido","Outros custos do canal %","DIFAL %","PIS/Cofins %","Margem mínima do canal %","Situação da margem","Base","Gravada em","Gravada por"]];
+  acoesFiltradas(ref).forEach(function(a){var p=produtoDe(a.sku),k=chDe(a.ch),b=a.base,gravada=!!b;if(!b&&p&&k){var ea=calcAcao(k,a.sku,{preco:a.preco},a.ini>ref?a.ini:ref);if(ea)b=baseDe(k,ea,a.preco)}b=b||{};
+    L.push([a.nome,a.obs||"",a.sku,p?String(p.nome||"").replace(/\s+/g," "):"",p?p.marca||"":"",k?k.nome:a.ch,dBR(a.ini),dBR(a.fim),sitAcao(a,ref),n(b.com,1),n(b.frete),n(b.verba,1),n(b.padrao),n(b.min),n(a.preco),n(b.fin),n(b.bm,1),n(b.bs,1),n(b.vista),n(b.margem,1),n(b.mVista,1),n(b.reb,1),n(b.vb),n(b.acr),n(b.compra),n(b.custo),n(b.ads,1),n(b.dif,1),n(b.pis,1),n(b.mMin,1),
+      b.margem==null?"":faixa(b.margem,{mMin:b.mMin}).t,gravada?"gravada com a ação":"calculada com os parâmetros de hoje",new Date(a.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}),a.por||""])});
+  return L;
+}
+function rAcoes(){
+  var tb=$("tAcoes").tBodies[0],ref=hojeISO();limpa(tb);
+  var l=acoesFiltradas(ref);
   l.forEach(function(a){var p=produtoDe(a.sku),k=chDe(a.ch),si=sitAcao(a,ref),b=a.base,gravada=!!b,tdS=h("td",null,h("span",{class:"pill "+(si==="Ativa"?"good":"neutral"),text:si})),tdB=h("td");
     // ações antigas, gravadas sem base, mostram a conta com os parâmetros de hoje
     if(!b&&p&&k){var ea=calcAcao(k,a.sku,{preco:a.preco},a.ini>ref?a.ini:ref);if(ea)b=baseDe(k,ea,a.preco)}
