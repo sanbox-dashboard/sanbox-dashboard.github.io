@@ -82,6 +82,7 @@ tbody tr:last-child td{border-bottom:0}
     <a href="#tabela" data-v="tabela">Tabela completa</a>
     <a href="#acoes" data-v="acoes">Ações promocionais</a>
     <a href="#historico" data-v="historico">Histórico de preços</a>
+    <a href="#rascunho" data-v="rascunho">Rascunho</a>
     <a href="#verbas" data-v="verbas">Verbas aplicadas</a>
     <a href="#parametros" data-v="parametros">Comissões e parâmetros</a>
   </nav>
@@ -220,7 +221,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
   </div>
   <div class="card wrap">
     <table id="tAcoes">
-      <thead><tr><th>Ação</th><th>SKU</th><th>Produto</th><th>Canal</th><th>Período</th><th class="num">Preço</th><th class="num">Comissão</th><th class="num">Margem</th><th>Situação</th><th></th></tr></thead>
+      <thead><tr><th>Ação</th><th>SKU</th><th>Canal</th><th>Período</th><th class="num">Comissão</th><th class="num">Frete</th><th class="num">Verba</th><th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num">Preço da ação</th><th class="num">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem</th><th class="num">Rebate, comissão ou verba</th><th class="num">Acréscimo de frete</th><th>Situação</th><th></th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
@@ -238,6 +239,23 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
       <thead><tr><th>Quando</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Canal</th><th>O que mudou</th><th class="num">De</th><th class="num">Para</th><th class="num">Variação</th><th>Quem</th></tr></thead>
       <tbody></tbody>
     </table>
+  </div>
+</section>
+
+<section id="v-rascunho" class="view" hidden>
+  <div class="card filters">
+    <div class="field" style="flex:1 1 260px"><label for="rNome">Nome do produto</label><input id="rNome" type="text" autocomplete="off" placeholder="Ex.: Lavadora 12kg nova"></div>
+    <div class="field"><label for="rMarca">Marca</label><input id="rMarca" type="text" autocomplete="off" style="width:160px"></div>
+    <div class="field"><label for="rCompra">Preço de compra</label><input id="rCompra" type="text" inputmode="decimal" autocomplete="off" style="width:130px"></div>
+    <div class="field"><label for="rRef">SKU de referência (frete e categoria)</label><input id="rRef" type="text" autocomplete="off" style="width:170px" placeholder="Ex.: TI1529"></div>
+    <button id="btRasc" class="btn pri" type="button">Salvar rascunho</button>
+    <button id="btRascNovo" class="btn" type="button">Novo rascunho</button>
+  </div>
+  <p class="nota" id="rInfo">Rascunho de preços: nada aqui altera a calculadora, a tabela completa ou o histórico. Informe o preço de compra para ver o preço padrão e o mínimo em cada canal; digite um preço em "Alterar preço" para ver a margem.</p>
+  <div class="card wrap"><table id="tRasc"><thead></thead><tbody></tbody></table></div>
+  <div class="card wrap">
+    <h2 style="font-size:16px;margin:14px 16px 8px">Rascunhos salvos</h2>
+    <table id="tRascs"><thead></thead><tbody></tbody></table>
   </div>
 </section>
 
@@ -415,7 +433,7 @@ var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotaç�
  mgl:{verba:0,com:.14,frete:0,q:0,ads:.02,alvo:13,alvoMin:10,padrao:507.74,min:483.63,prat:949.9,ai:0,margem:.4047,final:820.71,acr:0,ao:.04,reb:.04,bm:.04,bs:.06},
  shp:{verba:0,com:.14,frete:0,ads:.02,padrao:538.95,min:478.63,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0},
  amz:{verba:0,com:.11,frete:0,ads:.028,padrao:518.41,min:462.37,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0}}};
-var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],sujo:{},acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null};
+var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],rascs:[],rasc:{id:null,nome:"",marca:"",compra:null,ref:"",v:{}},sujo:{},acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null};
 S.porSku[EXEMPLO.sku]=EXEMPLO;
 
 /* ---------- DOM util ---------- */
@@ -897,18 +915,21 @@ function rAcoes(){
   var ca=$("lCanal").value,st=$("lSit").value,q=norm($("lQ").value.trim()),tb=$("tAcoes").tBodies[0],ref=hojeISO();limpa(tb);
   var l=S.acoes.filter(function(a){var si=sitAcao(a,ref),p=produtoDe(a.sku);return (!ca||a.ch===ca)&&(!st||(st==="vivas"?(si==="Ativa"||si==="Futura"):si===st))&&(!q||norm(a.sku+" "+a.nome+" "+(p?p.nome:"")).indexOf(q)>=0)})
     .sort(function(a,b){return a.ini<b.ini?1:a.ini>b.ini?-1:b.t-a.t});
-  l.forEach(function(a){var p=produtoDe(a.sku),k=chDe(a.ch),av=avalia(a,ref),si=sitAcao(a,ref),tdS=h("td",null,h("span",{class:"pill "+(si==="Ativa"?"good":"neutral"),text:si})),tdB=h("td");
-    if(av&&!a.del)tdS.appendChild(h("span",{class:"pill "+av.cl,style:"margin-left:4px",text:av.t}));
-    if(conflito(a))tdS.appendChild(h("span",{class:"pill warn",style:"margin-left:4px",text:"Período sobreposto"}));
+  l.forEach(function(a){var p=produtoDe(a.sku),k=chDe(a.ch),si=sitAcao(a,ref),b=a.base,gravada=!!b,tdS=h("td",null,h("span",{class:"pill "+(si==="Ativa"?"good":"neutral"),text:si})),tdB=h("td");
+    // ações antigas, gravadas sem base, mostram a conta com os parâmetros de hoje
+    if(!b&&p&&k){var ea=calcAcao(k,a.sku,{preco:a.preco},a.ini>ref?a.ini:ref);if(ea)b=baseDe(k,ea,a.preco)}
+    if(b&&!a.del){var fb=faixa(b.margem,{mMin:b.mMin});tdS.appendChild(h("span",{class:"sub"},h("span",{class:"pill "+fb.cl,text:fb.t})));if(b.min!=null&&b.fin!=null&&b.fin<b.min-0.005)tdS.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"Final abaixo do mínimo"})))}
+    if(conflito(a))tdS.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"Período sobreposto"})));
     if(!a.del){var bt=h("button",{type:"button",class:"mini",text:"Excluir"});bt.addEventListener("click",function(){if(bt.getAttribute("data-ok")){excluirAcao(a,bt)}else{bt.setAttribute("data-ok","1");bt.textContent="Confirmar exclusão"}});tdB.appendChild(bt)}
-    var b=a.base,det=null;
-    if(b){var fb=faixa(b.margem,{mMin:b.mMin});limpa(tdS);tdS.appendChild(h("span",{class:"pill "+(si==="Ativa"?"good":"neutral"),text:si}));if(!a.del)tdS.appendChild(h("span",{class:"pill "+fb.cl,style:"margin-left:4px",text:fb.t}));
-      if(conflito(a))tdS.appendChild(h("span",{class:"pill warn",style:"margin-left:4px",text:"Período sobreposto"}));
-      var bv=h("button",{type:"button",class:"mini",style:"margin-right:6px",text:S.acaoAberta===a.id?"Fechar base":"Ver base"});bv.addEventListener("click",function(){S.acaoAberta=S.acaoAberta===a.id?null:a.id;rAcoes()});tdB.insertBefore(bv,tdB.firstChild);
-      if(S.acaoAberta===a.id)det=h("tr",null,h("td",{colspan:"10",style:"background:var(--surface-2,transparent);padding:12px 14px"},h("div",{class:"muted",style:"font-size:12px;margin-bottom:8px",text:"Base de cálculo gravada em "+new Date(a.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+(a.por?" por "+a.por:"")}),gradeBase(k,b)))}
-    tb.appendChild(h("tr",null,h("td",{class:"canal"},a.nome,a.obs?h("span",{class:"sub",text:a.obs}):null,b?h("span",{class:"sub",text:"com base de cálculo"}):null),h("td",{text:a.sku}),h("td",{text:p?p.nome:"Fora da planilha de preços"}),h("td",{text:k?k.nome:a.ch}),h("td",{text:dBR(a.ini)+" a "+dBR(a.fim)}),
-      h("td",{class:"num",text:fmt(a.preco)}),h("td",{class:"num",text:b?pct(b.com):av?pct(av.e.c.com):"—"}),h("td",{class:"num",text:b?pct(b.margem):av?pct(av.m):"—"}),tdS,tdB));if(det)tb.appendChild(det)});
-  if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"10",class:"muted",text:S.acoesMsg||"Nenhuma ação nesta seleção."})));
+    var tp=k?tipoX(k):"com",n=function(t){return h("td",{class:"num",text:t})},tdM=h("td",{class:"num"},b?pilMargem(b.margem,{mMin:b.mMin}):"—"),tdF=n(b?fmt(b.fin):"—");
+    if(b&&b.mVista!=null&&b.margem!=null&&Math.abs(b.mVista-b.margem)>0.00005)tdM.appendChild(h("span",{class:"sub",text:"à vista "+pct(b.mVista)}));
+    if(b&&tp==="reb"&&b.reb>0)tdF.appendChild(h("span",{class:"sub",text:"rebate "+pct(b.reb)}));if(b&&tp==="verba"&&b.vb>0)tdF.appendChild(h("span",{class:"sub",text:"verba "+fmt(b.vb)}));
+    tb.appendChild(h("tr",null,h("td",{class:"canal"},a.nome,a.obs?h("span",{class:"sub",text:a.obs}):null,h("span",{class:"sub",text:gravada?"base gravada em "+new Date(a.t).toLocaleDateString("pt-BR")+(a.por?" por "+a.por:""):"base de hoje (ação gravada sem base)"})),
+      h("td",{title:p?p.nome:""},a.sku,h("span",{class:"sub",style:"max-width:220px;white-space:normal",text:p?p.nome:"Fora da planilha de preços"})),h("td",{text:k?k.nome:a.ch}),h("td",null,dBR(a.ini),h("span",{class:"sub",text:"a "+dBR(a.fim)})),
+      n(b?pct(b.com):"—"),n(b?fmt(b.frete):"—"),n(b?pct(b.verba):"—"),n(b?fmt(b.padrao):"—"),n(b?fmt(b.min):"—"),h("td",{class:"num"},h("strong",{text:fmt(a.preco)})),tdF,n(b?pct(b.bm):"—"),n(b?pct(b.bs):"—"),n(b?fmt(b.vista):"—"),tdM,
+      n(!b?"—":tp==="reb"?pct(b.reb):tp==="verba"?fmt(b.vb):pct(b.com)),n(b&&k&&temAcr(k)?fmt(b.acr):"—"),tdS,tdB))});
+  if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"19",class:"muted",text:S.acoesMsg||"Nenhuma ação nesta seleção."})));
+  quebraTitulos();
 }
 ["lCanal","lSit"].forEach(function(id){$(id).addEventListener("change",rAcoes)});$("lQ").addEventListener("input",rAcoes);
 // Banco com a mesma interface nos três ambientes: claude.ai, Apps Script (GitHub) ou só este navegador
@@ -941,17 +962,20 @@ var ultimaTecla=0;["keydown","input","change"].forEach(function(t){document.addE
 function digitando(){var a=document.activeElement;return !!(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&a.id!=="q"&&a.id!=="quem"&&Date.now()-ultimaTecla<8000)}
 function redesenha(){
   if(digitando()){pendRender=true;return}pendRender=false;
-  var v=(location.hash||"").replace("#","");rCalc();if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="parametros")rPar();
+  var v=(location.hash||"").replace("#","");rCalc();if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="rascunho")rRascs();if(v==="parametros")rPar();
 }
 async function carregaAcoes(primeira){
   if(sincronizando)return;sincronizando=true;
   try{
     var db=await pegaDb();
     if(!db){if(primeira){S.acoesMsg="O cadastro de ações não está disponível nesta visualização. Abra a página no claude.ai.";$("btGravar").disabled=true;rAcoes()}return}
-    var antes=JSON.stringify([S.acoes,S.ed,S.edImp,S.aj,S.catSku,S.catMarca]);
+    var antes=JSON.stringify([S.acoes,S.ed,S.edImp,S.aj,S.catSku,S.catMarca,S.rascs]);
     try{var sn=await db.collection("acoes").get(),l=[];(sn.docs||[]).forEach(function(d){var x=d.data();if(x&&x.id&&x.sku&&x.ch)l.push({id:String(x.id),nome:String(x.nome||""),ch:String(x.ch),sku:String(x.sku),preco:num(x.preco),ini:String(x.ini||""),fim:String(x.fim||""),obs:String(x.obs||""),t:num(x.t)||0,del:!!x.del,por:String(x.por||""),bj:typeof x.bj==="string"?x.bj:"",base:(function(){try{return x.bj?JSON.parse(x.bj):null}catch(e){return null}})()})});
       l.sort(function(a,b){return a.id<b.id?-1:1});S.acoes=l;S.acoesMsg="";$("btGravar").disabled=false}
     catch(e){if(primeira)S.acoesMsg="Não foi possível ler as ações gravadas agora ("+((e&&e.message)||"erro")+")."}
+    try{var rsn=await db.collection("rascunhos").get(),rl=[];(rsn.docs||[]).forEach(function(d){var x=d.data();if(!x||!x.id||x.del)return;var jj={};try{jj=JSON.parse(x.j||"{}")}catch(e){}
+        rl.push({id:String(x.id),nome:String(x.nome||""),marca:String(x.marca||""),compra:num(x.compra),ref:String(x.ref||""),t:num(x.t)||0,por:String(x.por||""),v:jj.v||{},res:jj.res||{}})});
+      rl.sort(function(a,b){return b.t-a.t||(a.id<b.id?-1:1)});S.rascs=rl}catch(e){}
     try{var cd=await db.doc("config/comissoes").get();
       if(!digitandoPar()){var cf={},ci={};if(cd&&cd.exists){var cj=JSON.parse(cd.data().j||"{}");Object.keys(cj).sort().forEach(function(nome){var o=cj[nome],q={},tem=false;if(!o||typeof o!=="object")return;COLS.forEach(function(cl){var v=num(o[cl[0]]);if(v!=null){q[cl[0]]=v;tem=true}});if(tem)cf[String(nome)]=q});
           var ij=JSON.parse(cd.data().imp||"{}");Object.keys(ij).sort().forEach(function(nome){var v=num(ij[nome]);if(v!=null&&v>=0&&v<1)ci[String(nome)]=v})}S.ed=cf;S.edImp=ci}
@@ -963,7 +987,7 @@ async function carregaAcoes(primeira){
       var cmd=await db.doc("config/catmarca").get(),mm={};if(cmd&&cmd.exists){var mj=JSON.parse(cmd.data().j||"{}");Object.keys(mj).sort().forEach(function(m){if(CAT[mj[m]])mm[String(m)]=String(mj[m])})}S.catMarca=mm}
     catch(e2){if(primeira)aviso("Os parâmetros editados e os ajustes por SKU não puderam ser lidos agora; o sistema está usando negociação e planilha.")}
     try{var nh=S.mud.length;await carregaHist(db);if(S.mud.length!==nh&&(location.hash||"")==="#historico"&&!digitando())rHist()}catch(e3){}
-    if(primeira||antes!==JSON.stringify([S.acoes,S.ed,S.edImp,S.aj,S.catSku,S.catMarca]))redesenha();
+    if(primeira||antes!==JSON.stringify([S.acoes,S.ed,S.edImp,S.aj,S.catSku,S.catMarca,S.rascs]))redesenha();
   }finally{sincronizando=false}
 }
 function digitandoPar(){var a=document.activeElement;return !!(a&&a.closest&&(a.closest("#tPar")||a.closest("#tImp")))}
@@ -1111,6 +1135,78 @@ function celVerba(e,c){
   if(!(e.verbas||[]).length&&e.verbaPl>0)td.appendChild(h("span",{class:"sub",text:"planilha de preços "+pct(e.verbaPl)}));
   return td;
 }
+/* ---------- rascunho de preços (produto que ainda não existe) ---------- */
+// Produto de rascunho: parâmetros de cada canal vêm da aba Comissões; frete, categoria do Meli e impostos vêm do SKU de referência
+function prodRasc(r){
+  var rp=r.ref?produtoDe(String(r.ref).trim().toUpperCase()):null,b0=rp||S.skus[0]||EXEMPLO,J=nz(b0.J),cp=r.compra>0?r.compra:null;
+  var s={sku:"RASCUNHO",nome:r.nome,marca:r.marca,compra:cp,desc:0,F:cp,G:cp==null?null:cp*(1-J),I:b0.I,J:b0.J,K:b0.K,ch:{},novo:true,_ref:rp},ct=rp?catDe(rp):null;if(ct)s.catKd=ct.nome;
+  CH.forEach(function(k){var c=canalNovo(k);if(!c)return;if(rp){var er=efetivo(rp,k,rp.sku,S.ref);if(er)c.frete=nz(er.c.frete)}s.ch[k.id]=c});return s;
+}
+function efRasc(s,k,v){
+  var chave=chaveAj(k.id,s.sku),n={ch:k.id,sku:s.sku},e=null;v=v||{};CAMPOS.forEach(function(c){n[c]=null});
+  ["com","fr","bm","bs","ac","rb","vb"].forEach(function(c){if(v[c]!=null)n[c]=v[c]});if(v.preco>0)n.pp=v.preco;
+  S.aj[chave]=n;try{e=efetivo(s,k,s.sku,S.ref)}finally{delete S.aj[chave]}return e;
+}
+function resRasc(s,k,v){var e=efRasc(s,k,v);if(!e)return null;var P=e.c.prat;return {p:P==null?null:P,pad:e.padrao,min:e.min,fin:e.fin,vis:e.vista,m:P==null?null:e.margem,mMin:e.mMin}}
+function rRasc(){
+  var r=S.rasc,th=$("tRasc").tHead,tb=$("tRasc").tBodies[0];limpa(th);limpa(tb);
+  if(document.activeElement!==$("rNome"))$("rNome").value=r.nome||"";if(document.activeElement!==$("rMarca"))$("rMarca").value=r.marca||"";
+  if(document.activeElement!==$("rCompra"))$("rCompra").value=r.compra>0?fmtCel(r.compra,0):"";if(document.activeElement!==$("rRef"))$("rRef").value=r.ref||"";
+  $("btRasc").textContent=r.id?"Salvar alterações":"Salvar rascunho";
+  var s=prodRasc(r),rp=s._ref,info=$("rInfo");
+  info.textContent=(r.id?"Editando o rascunho salvo \""+(r.nome||"sem nome")+"\". ":"")+(r.ref?(rp?"Referência "+rp.sku+": "+(rp.nome||"")+". Frete, categoria do Meli e impostos vêm deste SKU.":"SKU de referência "+String(r.ref).toUpperCase()+" não encontrado; frete zero em todos os canais."):"Sem SKU de referência: frete zero em todos os canais e Meli sem categoria.")+" Nada aqui altera a calculadora, a tabela completa ou o histórico.";
+  if(!S.par){tb.appendChild(h("tr",null,h("td",{class:"muted",text:"Os parâmetros dos canais ainda estão carregando."})));rRascs();return}
+  th.appendChild($("tCalc").tHead.rows[0].cloneNode(true));
+  CH.forEach(function(k){if(!s.ch[k.id])return;var v=r.v[k.id]||(r.v[k.id]={}),tp=tipoX(k),e0=efRasc(s,k,v);if(!e0)return;
+    var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol"})};
+    function poe(td,no){limpa(td);td.appendChild(typeof no==="string"?document.createTextNode(no):no)}
+    function conta(){var e=efRasc(s,k,v);if(!e)return;var c=e.c,P=c.prat,mv=P==null?null:margemVista(k,e,P,e.fin);
+      poe(o.com,pct(c.com));if(k.tt)o.com.appendChild(h("span",{class:"sub",text:"+ item, frete grátis e campanha"}));poe(o.ver,pct(c.verba));poe(o.pad,fmt(e.padrao));poe(o.min,fmt(e.min));poe(o.prat,fmt(P));poe(o.fin,fmt(e.fin));poe(o.vis,fmt(e.vista));
+      if(P!=null&&tp==="reb"&&nz(c.reb)>0)o.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(c.reb)}));if(P!=null&&tp==="verba"&&nz(c.vb)>0)o.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(c.vb)}));
+      poe(o.mar,P==null?"—":pilMargem(e.margem,e));if(mv!=null&&e.margem!=null&&Math.abs(mv-e.margem)>0.00005)o.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(mv)}));
+      limpa(o.sit);if(s.G==null)o.sit.appendChild(h("span",{class:"pill neutral",text:"Informe o preço de compra"}));else if(P==null)o.sit.appendChild(h("span",{class:"pill neutral",text:"Informe um preço"}));
+      else{var fx=faixa(e.margem,e);o.sit.appendChild(h("span",{class:"pill "+fx.cl,text:fx.t}));if(e.min!=null&&e.fin!=null&&e.fin<e.min-0.005)o.sit.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"Final abaixo do mínimo"})))}}
+    function ent(id,rot,val,larg,ehPct,sim){var i=h("input",{type:"text",inputmode:"decimal",style:"width:"+larg+"px",value:val,"aria-label":rot+" "+k.nome+" no rascunho"});
+      i.addEventListener("focus",function(){try{i.select()}catch(x){}});
+      i.addEventListener("input",function(){var t=String(i.value).trim(),x=!t?null:(ehPct?pctIn(t):num(t));if(t&&(x==null||x<0||(ehPct&&x>=1)))return;if(x==null)delete v[id];else v[id]=x;conta()});
+      return h("td",{class:"num"+(sim?" simcol sim":" pix")},i,ehPct?h("span",{class:"muted",text:" %"}):null)}
+    var c0=e0.c,tdX=tp==="reb"?ent("rb","Rebate",pctOut(nz(c0.reb)),64,1,1):tp==="verba"?ent("vb","Verba do canal",fmtCel(nz(c0.vb),0),78,0,1):ent("com","Comissão",pctOut(c0.com),64,1,1);
+    tdX.appendChild(h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="verba"?"verba em valor":"% de comissão"}));
+    tb.appendChild(h("tr",null,h("td",{class:"canal",text:k.nome}),o.com,k.kind==="ml"?ent("fr","Frete",fmtCel(nz(c0.frete),0),74,0,0):h("td",{class:"num",text:fmt(nz(c0.frete))}),o.ver,o.pad,o.min,o.prat,o.fin,
+      ent("bm","PIX/boleto canal",pctOut(e0.bm),56,1,0),ent("bs","PIX/boleto Sanbox",pctOut(e0.bs),56,1,0),o.vis,o.mar,ent("preco","Preço",v.preco>0?fmtCel(v.preco,0):"",92,0,1),tdX,
+      temAcr(k)?ent("ac","Acréscimo de frete",fmtCel(nz(c0.acr),0),74,0,1):h("td",{class:"num simcol",text:"—"}),o.sit));conta()});
+  quebraTitulos();rRascs();
+}
+function rRascs(){
+  var th=$("tRascs").tHead,tb=$("tRascs").tBodies[0];limpa(th);limpa(tb);
+  var cab=h("tr",null,h("th",{text:"Produto"}),h("th",{text:"Marca"}),h("th",{text:"SKU de referência"}),h("th",{class:"num",text:"Preço de compra"}));CH.forEach(function(k){cab.appendChild(h("th",{class:"num",text:k.nome}))});cab.appendChild(h("th",{text:"Salvo em"}));cab.appendChild(h("th"));th.appendChild(cab);
+  S.rascs.forEach(function(d){var tr=h("tr",null,h("td",{class:"canal",text:d.nome||"Sem nome"}),h("td",{text:d.marca||""}),h("td",{text:d.ref||"—"}),h("td",{class:"num"},h("strong",{text:fmt(d.compra)})));
+    CH.forEach(function(k){var x=d.res[k.id],td=h("td",{class:"num"});if(!x)td.textContent="—";else if(x.p!=null){td.appendChild(document.createTextNode(fmt(x.p)));td.appendChild(h("span",{class:"sub"},pilMargem(x.m,{mMin:x.mMin})))}else{td.appendChild(h("span",{class:"muted",text:fmt(x.pad)}));td.appendChild(h("span",{class:"sub",text:"padrão · mín "+fmt(x.min)}))}tr.appendChild(td)});
+    var bA=h("button",{type:"button",class:"mini",style:"margin-right:6px",text:"Abrir base"}),bX=h("button",{type:"button",class:"mini",text:"Excluir"});
+    bA.addEventListener("click",function(){S.rasc={id:d.id,nome:d.nome,marca:d.marca,compra:d.compra,ref:d.ref,v:JSON.parse(JSON.stringify(d.v||{}))};rRasc();try{window.scrollTo({top:0,behavior:"smooth"})}catch(x){}});
+    bX.addEventListener("click",async function(){if(!bX.getAttribute("data-ok")){bX.setAttribute("data-ok","1");bX.textContent="Confirmar exclusão";return}var db=await pegaDb();if(!db)return;bX.disabled=true;
+      try{await db.doc("rascunhos/"+d.id).set({id:d.id,nome:d.nome,del:true,t:Date.now()});S.rascs=S.rascs.filter(function(x){return x!==d});if(S.rasc.id===d.id)S.rasc.id=null;rRasc()}catch(e){$("rInfo").textContent="Não foi possível excluir o rascunho."}});
+    tr.appendChild(h("td",{text:new Date(d.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+(d.por?" · "+d.por:"")}));tr.appendChild(h("td",{style:"white-space:nowrap"},bA,bX));tb.appendChild(tr)});
+  if(!S.rascs.length)tb.appendChild(h("tr",null,h("td",{colspan:String(6+CH.length),class:"muted",text:"Nenhum rascunho salvo ainda."})));
+  quebraTitulos();
+}
+(function(){
+  var tmr=null;function muda(){var r=S.rasc;r.nome=$("rNome").value.trim();r.marca=$("rMarca").value.trim();r.compra=num($("rCompra").value);r.ref=$("rRef").value.trim().toUpperCase();clearTimeout(tmr);tmr=setTimeout(rRasc,250)}
+  ["rNome","rMarca"].forEach(function(id){$(id).addEventListener("input",function(){S.rasc[id==="rNome"?"nome":"marca"]=$(id).value.trim()})});
+  ["rCompra","rRef"].forEach(function(id){$(id).addEventListener("input",muda)});
+  $("btRascNovo").addEventListener("click",function(){S.rasc={id:null,nome:"",marca:"",compra:null,ref:"",v:{}};["rNome","rMarca","rCompra","rRef"].forEach(function(id){$(id).value=""});rRasc()});
+  $("btRasc").addEventListener("click",async function(){
+    var r=S.rasc,info=$("rInfo");r.nome=$("rNome").value.trim();r.marca=$("rMarca").value.trim();r.compra=num($("rCompra").value);r.ref=$("rRef").value.trim().toUpperCase();
+    if(!r.nome){info.textContent="Dê um nome ao produto antes de salvar o rascunho.";return}if(!(r.compra>0)){info.textContent="Informe o preço de compra antes de salvar o rascunho.";return}
+    var db=await pegaDb();if(!db){info.textContent="A gravação de rascunhos não está disponível nesta visualização.";return}
+    var s=prodRasc(r),res={},v={};CH.forEach(function(k){if(!s.ch[k.id])return;var x=resRasc(s,k,r.v[k.id]);if(x)res[k.id]=x;if(r.v[k.id]&&Object.keys(r.v[k.id]).length)v[k.id]=r.v[k.id]});
+    var id=r.id||("r"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36)),doc={id:id,nome:r.nome,marca:r.marca,compra:r.compra,ref:r.ref,t:Date.now(),por:quem(),del:false,j:JSON.stringify({v:v,res:res})},bt=$("btRasc");bt.disabled=true;
+    try{await db.doc("rascunhos/"+id).set(doc);S.rascs=S.rascs.filter(function(x){return x.id!==id});S.rascs.unshift({id:id,nome:r.nome,marca:r.marca,compra:r.compra,ref:r.ref,t:doc.t,por:doc.por,v:JSON.parse(JSON.stringify(v)),res:res});r.id=id;rRasc();
+      $("rInfo").textContent="Rascunho \""+r.nome+"\" salvo. Ele aparece na lista abaixo; use Abrir base para editar de novo."}
+    catch(e){info.textContent="Não foi possível salvar o rascunho ("+((e&&e.message)||"gravação indisponível")+"). Nada foi salvo."}
+    bt.disabled=false});
+})();
+
 /* ---------- verbas (espelho da planilha) ---------- */
 function rVerbas(){
   var tb=$("tVerba").tBodies[0],st=$("vSit").value,ca=$("vCanal").value,q=norm($("vQ").value.trim());limpa(tb);
@@ -1343,10 +1439,10 @@ function quebraTitulos(){
 /* ---------- navegação ---------- */
 function preencheFiltros(){var ms=marcas(),cs=CH.map(function(k){return [k.id,k.nome]});opcoes($("fMarca"),ms,"Todas as marcas");opcoes($("hMarca"),ms,"Todas as marcas");opcoes($("fCanal"),cs,"Todos os canais");opcoes($("hCanal"),cs,"Todos os canais");opcoes($("lCanal"),cs,"Todos os canais");opcoes($("aCanal"),cs,"Escolha o canal");opcoes($("cCanal"),[["ml","Mercado Livre (as 4 linhas)"]].concat(cs),"Todos os canais")}
 function rota(){
-  var v=(location.hash||"").replace("#","");if(["calculadora","tabela","acoes","historico","verbas","parametros"].indexOf(v)<0)v="calculadora";
+  var v=(location.hash||"").replace("#","");if(["calculadora","tabela","acoes","historico","rascunho","verbas","parametros"].indexOf(v)<0)v="calculadora";
   Array.prototype.forEach.call(document.querySelectorAll(".view"),function(e){e.hidden=e.id!=="v-"+v});
   Array.prototype.forEach.call(document.querySelectorAll(".tabs a"),function(a){if(a.getAttribute("data-v")===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="historico")rHist();if(v==="verbas")rVerbas();if(v==="parametros")rPar();
+  if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="historico")rHist();if(v==="rascunho")rRasc();if(v==="verbas")rVerbas();if(v==="parametros")rPar();
   quebraTitulos();
 }
 window.addEventListener("hashchange",rota);
