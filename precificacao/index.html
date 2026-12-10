@@ -415,7 +415,7 @@ var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotaç�
  mgl:{verba:0,com:.14,frete:0,q:0,ads:.02,alvo:13,alvoMin:10,padrao:507.74,min:483.63,prat:949.9,ai:0,margem:.4047,final:820.71,acr:0,ao:.04,reb:.04,bm:.04,bs:.06},
  shp:{verba:0,com:.14,frete:0,ads:.02,padrao:538.95,min:478.63,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0},
  amz:{verba:0,com:.11,frete:0,ads:.028,padrao:518.41,min:462.37,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0}}};
-var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null};
+var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],sujo:{},acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null};
 S.porSku[EXEMPLO.sku]=EXEMPLO;
 
 /* ---------- DOM util ---------- */
@@ -568,7 +568,7 @@ function txVista(e){return (nz(e.c.reb)?"rebate "+pct(e.c.reb)+", ":"")+"canal "
 // Campo editável na linha (PIX/boleto canal, PIX/boleto Sanbox, frete do Meli): recalcula a linha a cada tecla e grava ao sair do campo
 function valorCampo(e,campo){return !e?null:campo==="fr"?e.c.frete:campo==="ac"?nz(e.c.acr):campo==="pp"?e.c.prat:campo==="rb"?nz(e.c.reb):campo==="vb"?(e.c.vb==null?null:e.c.vb):campo==="com"?e.c.com:e[campo]}
 function ajCom(chave,ch,l,campo,v){var a=S.aj[chave],n={ch:ch,sku:l};CAMPOS.forEach(function(c){n[c]=a&&a[c]!=null?a[c]:null});n[campo]=v;
-  if(CAMPOS.every(function(c){return n[c]==null}))delete S.aj[chave];else S.aj[chave]=n;S.pend[chave]=Date.now()}
+  if(CAMPOS.every(function(c){return n[c]==null}))delete S.aj[chave];else S.aj[chave]=n;S.pend[chave]=Date.now();(S.sujo[chave]=S.sujo[chave]||{})[campo]=1}
 function campoAj(k,l,e,campo,ehPct,largura,rotulo){
   var id=k.id+"|"+l,chave=chaveAj(k.id,l),atual=valorCampo(e,campo);
   function mostra(v){return v==null?"":(ehPct?pctOut(v):fmt(v))}
@@ -610,8 +610,14 @@ function celPix(k,l,e,campo){
 }
 // Grava no sistema o ajuste que está na memória para este anúncio (ou apaga, se ficou vazio)
 async function gravaAj(ch,l){
-  var db=await pegaDb(),a=S.aj[chaveAj(ch,l)];if(!db)return false;
-  try{await db.doc("ajustes/"+idAj(ch,l)).set({id:idAj(ch,l),ch:ch,sku:l,com:a?a.com:null,bm:a?a.bm:null,bs:a?a.bs:null,fr:a?a.fr:null,ac:a&&a.ac!=null?a.ac:null,pp:a&&a.pp!=null?a.pp:null,rb:a&&a.rb!=null?a.rb:null,vb:a&&a.vb!=null?a.vb:null,del:!a,t:Date.now()});delete S.pend[chaveAj(ch,l)];return true}catch(e){return false}
+  var db=await pegaDb(),chave=chaveAj(ch,l),a=S.aj[chave],suj=S.sujo[chave]||{};if(!db)return false;
+  try{
+    // lê o que está gravado agora e troca só os campos alterados nesta tela: o que outra pessoa gravou no mesmo SKU e canal é mantido
+    var rem=null,leu=false;try{var d=await db.doc("ajustes/"+idAj(ch,l)).get();leu=true;if(d&&d.exists){var x=d.data();if(x&&!x.del)rem=x}}catch(e0){}
+    var n={ch:ch,sku:l};CAMPOS.forEach(function(c){var loc=a&&a[c]!=null?a[c]:null;n[c]=(suj[c]||!leu)?loc:(rem?num(rem[c]):null)});
+    var vazio=CAMPOS.every(function(c){return n[c]==null}),doc={id:idAj(ch,l),ch:ch,sku:l,del:vazio,t:Date.now()};CAMPOS.forEach(function(c){doc[c]=n[c]});
+    await db.doc("ajustes/"+idAj(ch,l)).set(doc);
+    if(vazio)delete S.aj[chave];else S.aj[chave]=n;delete S.pend[chave];delete S.sujo[chave];return true}catch(e){return false}
 }
 // Refaz os números de uma linha da calculadora sem redesenhar a tabela (mantém o cursor no campo)
 function refresca(id){
@@ -829,34 +835,49 @@ function gradeBase(k,b){var g=h("div",{style:"display:grid;grid-template-columns
 function rAcaoBox(){
   var box=$("acaoBox"),f=S.acaoF;limpa(box);if(!f){box.hidden=true;return}
   var k=chDe(f.ch),l=f.l,e0=k?efetivo(S.sel,k,l,S.ref):null;if(!k||!e0){box.hidden=true;S.acaoF=null;return}
-  box.hidden=false;var tp=tipoX(k),ins={},est="font:inherit;border:1px solid var(--line-strong);border-radius:6px;padding:6px 8px;background:var(--surface);color:var(--ink)";
-  function campo(id,rot,val,larg,tipo){var i=h("input",{type:tipo||"text",style:est+";width:"+larg+"px","aria-label":rot});if(val!=null)i.value=val;if(!tipo)i.setAttribute("inputmode","decimal");ins[id]=i;return h("div",{class:"field"},h("label",{text:rot}),i)}
-  box.appendChild(h("h2",{style:"font-size:16px;margin-bottom:4px",text:"Calcular ação: "+k.nome+" · "+l}));
-  box.appendChild(h("p",{class:"nota",style:"margin-bottom:10px",text:"Monte o preço da oferta com a base que quiser. O preço praticado e os ajustes do SKU não mudam. Ao gravar, a ação fica registrada com toda a base de cálculo usada aqui."}));
-  var l1=h("div",{class:"filters",style:"margin-bottom:8px"}),l2=h("div",{class:"filters",style:"margin-bottom:8px"});
-  l1.appendChild(campo("nome","Nome da ação","",200,"text"));ins.nome.placeholder="Ex.: Oferta Relâmpago";ins.nome.removeAttribute("inputmode");
-  l1.appendChild(campo("ini","Início",S.ref,150,"date"));l1.appendChild(campo("fim","Fim",S.ref,150,"date"));l1.appendChild(campo("obs","Observação","",220,"text"));ins.obs.removeAttribute("inputmode");
-  l2.appendChild(campo("preco","Preço da ação",e0.c.prat!=null?fmtCel(e0.c.prat,0):"",110));
-  l2.appendChild(campo("com","Comissão %",pctOut(e0.c.com),80));
-  if(tp==="reb")l2.appendChild(campo("rb","Rebate %",pctOut(nz(e0.c.reb)),80));
-  if(tp==="verba")l2.appendChild(campo("vb","Verba do canal (valor)",fmtCel(nz(e0.c.vb),0),100));
-  l2.appendChild(campo("bm","PIX/boleto canal %",pctOut(e0.bm),80));l2.appendChild(campo("bs","PIX/boleto Sanbox %",pctOut(e0.bs),80));
-  l2.appendChild(campo("fr","Frete",fmtCel(nz(e0.c.frete),0),90));
-  if(temAcr(k))l2.appendChild(campo("ac","Acréscimo de frete",fmtCel(nz(e0.c.acr),0),90));
-  box.appendChild(l1);box.appendChild(l2);
-  var res=h("div",{style:"margin:6px 0 10px"}),msg=h("span",{class:"muted",style:"font-size:13px"}),bG=h("button",{type:"button",class:"btn pri",text:"Gravar ação"}),bC=h("button",{type:"button",class:"btn",text:"Fechar"});
-  box.appendChild(res);box.appendChild(h("div",{style:"display:flex;gap:12px;align-items:center;flex-wrap:wrap"},bG,bC,msg));
+  box.hidden=false;box.style.padding="0";var tp=tipoX(k),ins={},est="font:inherit;border:1px solid var(--line-strong);border-radius:6px;padding:6px 8px;background:var(--surface);color:var(--ink)";
+  function campo(id,rot,val,larg,tipo){var i=h("input",{type:tipo||"text",style:est+";width:"+larg+"px","aria-label":rot});if(val!=null)i.value=val;ins[id]=i;return h("div",{class:"field"},h("label",{text:rot}),i)}
+  var topo=h("div",{style:"padding:16px 18px 10px"});box.appendChild(topo);
+  topo.appendChild(h("h2",{style:"font-size:16px;margin-bottom:4px",text:"Calcular ação: "+k.nome+" · "+l}));
+  topo.appendChild(h("p",{class:"nota",style:"margin-bottom:10px",text:"A linha \"Vigente hoje\" é a referência. Na linha \"Ação\", mude o que for diferente na oferta: a conta se refaz a cada tecla. O preço praticado e os ajustes do SKU não mudam; ao gravar, a ação fica registrada com toda a base de cálculo."}));
+  var l1=h("div",{class:"filters"});
+  l1.appendChild(campo("nome","Nome da ação","",220,"text"));ins.nome.placeholder="Ex.: Oferta Relâmpago";
+  l1.appendChild(campo("ini","Início",S.ref,150,"date"));l1.appendChild(campo("fim","Fim",S.ref,150,"date"));l1.appendChild(campo("obs","Observação","",260,"text"));
+  topo.appendChild(l1);
+  // mesma tabela da calculadora: linha de referência e linha da ação
+  function ent(id,rot,val,larg,ehPct){var i=h("input",{type:"text",inputmode:"decimal",style:"width:"+larg+"px",value:val,"aria-label":rot+" da ação"});ins[id]=i;return h("td",{class:"num"+(id==="preco"||id==="rb"||id==="vb"||id==="ac"?" simcol sim":" pix")},i,ehPct?h("span",{class:"muted",text:" %"}):null)}
+  function pil(m,e){if(m==null)return document.createTextNode("—");var f=faixa(m,e);return h("span",{class:"pill "+f.cl,text:pct(m)})}
+  var tab=h("table",{id:"tAcaoCalc"}),th=$("tCalc").tHead.cloneNode(true),tb=h("tbody");tab.appendChild(th);tab.appendChild(tb);
+  var c0=e0.c,f0=faixa(e0.margem,e0),mv0=margemVista(k,e0,c0.prat,e0.fin);
+  var tdM0=h("td",{class:"num"},pil(e0.margem,e0));if(mv0!=null&&e0.margem!=null&&Math.abs(mv0-e0.margem)>0.00005)tdM0.appendChild(h("span",{class:"sub",text:"à vista "+pct(mv0)}));
+  tb.appendChild(h("tr",null,h("td",{class:"canal"},"Vigente hoje",h("span",{class:"sub",text:k.nome})),h("td",{class:"num",text:pct(c0.com)}),h("td",{class:"num",text:fmt(nz(c0.frete))}),h("td",{class:"num",text:pct(c0.verba)}),
+    h("td",{class:"num",text:fmt(e0.padrao)}),h("td",{class:"num",text:fmt(e0.min)}),h("td",{class:"num",text:fmt(c0.prat)}),h("td",{class:"num",text:fmt(e0.fin)}),h("td",{class:"num",text:pctOut(e0.bm)+" %"}),h("td",{class:"num",text:pctOut(e0.bs)+" %"}),
+    h("td",{class:"num",text:fmt(e0.vista)}),tdM0,h("td",{class:"num simcol",text:fmt(c0.prat)}),h("td",{class:"num simcol",text:tp==="reb"?pct(nz(c0.reb)):tp==="verba"?fmt(nz(c0.vb)):"—"}),h("td",{class:"num simcol",text:temAcr(k)?fmt(nz(c0.acr)):"—"}),
+    h("td",{class:"simcol"},c0.prat==null?"—":h("span",{class:"pill "+f0.cl,text:f0.t}))));
+  var o={ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol"})};
+  var tdX=tp==="reb"?ent("rb","Rebate",pctOut(nz(c0.reb)),64,1):tp==="verba"?ent("vb","Verba do canal",fmtCel(nz(c0.vb),0),78,0):h("td",{class:"num simcol",text:"—"});
+  if(tp==="reb")tdX.appendChild(h("span",{class:"sub",text:"% de rebate"}));if(tp==="verba")tdX.appendChild(h("span",{class:"sub",text:"verba em valor"}));
+  tb.appendChild(h("tr",{style:"border-top:2px solid var(--accent)"},h("td",{class:"canal"},"Ação",h("span",{class:"sub",text:"edite os campos"})),ent("com","Comissão",pctOut(c0.com),64,1),ent("fr","Frete",fmtCel(nz(c0.frete),0),78,0),o.ver,
+    o.pad,o.min,o.prat,o.fin,ent("bm","PIX/boleto canal",pctOut(e0.bm),56,1),ent("bs","PIX/boleto Sanbox",pctOut(e0.bs),56,1),o.vis,o.mar,
+    ent("preco","Preço",c0.prat!=null?fmtCel(c0.prat,0):"",92,0),tdX,temAcr(k)?ent("ac","Acréscimo de frete",fmtCel(nz(c0.acr),0),78,0):h("td",{class:"num simcol",text:"—"}),o.sit));
+  box.appendChild(h("div",{class:"wrap"},tab));
+  var rod=h("div",{style:"padding:12px 18px 16px"}),det=h("div",{class:"muted",style:"font-size:13px;margin-bottom:10px"}),msg=h("span",{class:"muted",style:"font-size:13px"}),bG=h("button",{type:"button",class:"btn pri",text:"Gravar ação"}),bC=h("button",{type:"button",class:"btn",text:"Fechar"});
+  rod.appendChild(det);rod.appendChild(h("div",{style:"display:flex;gap:12px;align-items:center;flex-wrap:wrap"},bG,bC,msg));box.appendChild(rod);
+  function poe(td,no){limpa(td);td.appendChild(typeof no==="string"?document.createTextNode(no):no)}
   function le(){var v={preco:num(ins.preco.value)},erro=null;
     [["com",1],["rb",1],["bm",1],["bs",1],["vb",0],["fr",0],["ac",0]].forEach(function(c){if(!ins[c[0]])return;var t=String(ins[c[0]].value).trim();if(!t){v[c[0]]=0;return}var x=c[1]?pctIn(t):num(t);if(x==null||x<0||(c[1]&&x>=1))erro=c[0];else v[c[0]]=x});
     return {v:v,erro:erro}}
-  function conta(){var r=le();limpa(res);if(r.erro){res.appendChild(h("span",{class:"pill bad",text:"Valor inválido em um dos campos"}));return null}
-    if(!(r.v.preco>0)){res.appendChild(h("span",{class:"muted",text:"Informe o preço da ação para ver a margem."}));return null}
+  function conta(){var r=le(),vz=["pad","min","prat","fin","vis","mar","ver"];
+    if(r.erro||!(r.v.preco>0)){vz.forEach(function(x){poe(o[x],"—")});poe(o.sit,h("span",{class:"pill "+(r.erro?"bad":"neutral"),text:r.erro?"Valor inválido":"Informe o preço"}));det.textContent="";return null}
     var e=calcAcao(k,l,r.v,ins.ini.value||S.ref);if(!e)return null;var b=baseDe(k,e,r.v.preco),fx=faixa(b.margem,e);
-    res.appendChild(h("div",{style:"margin-bottom:8px"},h("span",{class:"pill "+fx.cl,text:fx.t}),b.min!=null&&b.fin!=null&&b.fin<b.min-0.005?h("span",{class:"pill warn",style:"margin-left:6px",text:"Preço final abaixo do mínimo ("+fmt(b.min)+")"}):null,
-      e0.c.prat!=null?h("span",{class:"muted",style:"margin-left:10px;font-size:13px",text:"Preço praticado hoje: "+fmt(e0.c.prat)+" · margem "+pct(e0.margem)}):null));
-    res.appendChild(gradeBase(k,b));return {b:b,v:r.v}}
-  Object.keys(ins).forEach(function(id){ins[id].addEventListener("input",conta);if(ins[id].type!=="date"&&id!=="nome"&&id!=="obs")ins[id].addEventListener("focus",function(){try{ins[id].select()}catch(x){}})});
-  conta();
+    poe(o.ver,pct(b.verba));poe(o.pad,fmt(b.padrao));poe(o.min,fmt(b.min));poe(o.prat,fmt(b.preco));poe(o.fin,fmt(b.fin));poe(o.vis,fmt(b.vista));
+    if(tp==="reb"&&b.reb>0)o.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(b.reb)}));if(tp==="verba"&&b.vb>0)o.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(b.vb)}));
+    poe(o.mar,pil(b.margem,e));if(b.mVista!=null&&Math.abs(b.mVista-b.margem)>0.00005)o.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(b.mVista)}));
+    limpa(o.sit);o.sit.appendChild(h("span",{class:"pill "+fx.cl,text:fx.t}));if(b.min!=null&&b.fin!=null&&b.fin<b.min-0.005)o.sit.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"Final abaixo do mínimo"})));
+    det.textContent="Também ficam gravados: preço de compra "+fmt(b.compra)+" · custo líquido "+fmt(b.custo)+" · outros custos do canal "+pct(b.ads)+" · DIFAL "+pct(b.dif)+" · PIS/Cofins "+pct(b.pis)+" · margem mínima do canal "+pct(b.mMin)+".";
+    return {b:b,v:r.v}}
+  Object.keys(ins).forEach(function(id){ins[id].addEventListener("input",conta);if(ins[id].type==="text"&&id!=="nome"&&id!=="obs")ins[id].addEventListener("focus",function(){try{ins[id].select()}catch(x){}})});
+  conta();quebraTitulos();
   bC.addEventListener("click",function(){S.acaoF=null;rAcaoBox()});
   bG.addEventListener("click",async function(){
     var c=conta(),nome=ins.nome.value.trim(),ini=ins.ini.value,fim=ins.fim.value;
@@ -977,6 +998,7 @@ async function salvaAjuste(ch,l,v,msg){
   if(v){n={ch:ch,sku:l};CAMPOS.forEach(function(c){n[c]=(c in v)?v[c]:(ant&&ant[c]!=null?ant[c]:null)});if(CAMPOS.every(function(c){return n[c]==null}))n=null}
   if(n&&(nz(n.com)>=1||nz(n.bm)+nz(n.bs)>=1)){msg.textContent="Percentual fora da faixa; nada foi salvo.";return}
   if(n)S.aj[chave]=n;else delete S.aj[chave];
+  var sj=S.sujo[chave]=S.sujo[chave]||{};(v?Object.keys(v):CAMPOS).forEach(function(c){sj[c]=1});
   var ok=await gravaAj(ch,l);
   if(!ok){if(ant)S.aj[chave]=ant;else delete S.aj[chave];msg.textContent="Não foi possível gravar (sem permissão de edição ou gravação indisponível). Nada foi salvo.";return}
   var reg=[];CAMPOS.forEach(function(c){var a=ant?ant[c]:null,b=n?n[c]:null;if((a==null)!==(b==null)||(a!=null&&Math.abs(a-b)>1e-9))reg.push({sku:l,ch:ch,campo:c,de:a,para:b})});registra(reg);
