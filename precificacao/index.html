@@ -845,19 +845,20 @@ function rAcaoBox(){
   l1.appendChild(campo("ini","Início",S.ref,150,"date"));l1.appendChild(campo("fim","Fim",S.ref,150,"date"));l1.appendChild(campo("obs","Observação","",260,"text"));
   topo.appendChild(l1);
   // mesma tabela da calculadora: linha de referência e linha da ação
-  function ent(id,rot,val,larg,ehPct){var i=h("input",{type:"text",inputmode:"decimal",style:"width:"+larg+"px",value:val,"aria-label":rot+" da ação"});ins[id]=i;return h("td",{class:"num"+(id==="preco"||id==="rb"||id==="vb"||id==="ac"?" simcol sim":" pix")},i,ehPct?h("span",{class:"muted",text:" %"}):null)}
+  function ent(id,rot,val,larg,ehPct){var i=h("input",{type:"text",inputmode:"decimal",style:"width:"+larg+"px",value:val,"aria-label":rot+" da ação"});ins[id]=i;return h("td",{class:"num"+(id==="preco"||id==="rb"||id==="vb"||id==="ac"||(id==="com")?" simcol sim":" pix")},i,ehPct?h("span",{class:"muted",text:" %"}):null)}
   function pil(m,e){if(m==null)return document.createTextNode("—");var f=faixa(m,e);return h("span",{class:"pill "+f.cl,text:pct(m)})}
   var tab=h("table",{id:"tAcaoCalc"}),th=$("tCalc").tHead.cloneNode(true),tb=h("tbody");tab.appendChild(th);tab.appendChild(tb);
   var c0=e0.c,f0=faixa(e0.margem,e0),mv0=margemVista(k,e0,c0.prat,e0.fin);
   var tdM0=h("td",{class:"num"},pil(e0.margem,e0));if(mv0!=null&&e0.margem!=null&&Math.abs(mv0-e0.margem)>0.00005)tdM0.appendChild(h("span",{class:"sub",text:"à vista "+pct(mv0)}));
   tb.appendChild(h("tr",null,h("td",{class:"canal"},"Vigente hoje",h("span",{class:"sub",text:k.nome})),h("td",{class:"num",text:pct(c0.com)}),h("td",{class:"num",text:fmt(nz(c0.frete))}),h("td",{class:"num",text:pct(c0.verba)}),
     h("td",{class:"num",text:fmt(e0.padrao)}),h("td",{class:"num",text:fmt(e0.min)}),h("td",{class:"num",text:fmt(c0.prat)}),h("td",{class:"num",text:fmt(e0.fin)}),h("td",{class:"num",text:pctOut(e0.bm)+" %"}),h("td",{class:"num",text:pctOut(e0.bs)+" %"}),
-    h("td",{class:"num",text:fmt(e0.vista)}),tdM0,h("td",{class:"num simcol",text:fmt(c0.prat)}),h("td",{class:"num simcol",text:tp==="reb"?pct(nz(c0.reb)):tp==="verba"?fmt(nz(c0.vb)):"—"}),h("td",{class:"num simcol",text:temAcr(k)?fmt(nz(c0.acr)):"—"}),
+    h("td",{class:"num",text:fmt(e0.vista)}),tdM0,h("td",{class:"num simcol",text:fmt(c0.prat)}),h("td",{class:"num simcol",text:tp==="reb"?pct(nz(c0.reb)):tp==="verba"?fmt(nz(c0.vb)):pct(c0.com)}),h("td",{class:"num simcol",text:temAcr(k)?fmt(nz(c0.acr)):"—"}),
     h("td",{class:"simcol"},c0.prat==null?"—":h("span",{class:"pill "+f0.cl,text:f0.t}))));
-  var o={ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol"})};
-  var tdX=tp==="reb"?ent("rb","Rebate",pctOut(nz(c0.reb)),64,1):tp==="verba"?ent("vb","Verba do canal",fmtCel(nz(c0.vb),0),78,0):h("td",{class:"num simcol",text:"—"});
-  if(tp==="reb")tdX.appendChild(h("span",{class:"sub",text:"% de rebate"}));if(tp==="verba")tdX.appendChild(h("span",{class:"sub",text:"verba em valor"}));
-  tb.appendChild(h("tr",{style:"border-top:2px solid var(--accent)"},h("td",{class:"canal"},"Ação",h("span",{class:"sub",text:"edite os campos"})),ent("com","Comissão",pctOut(c0.com),64,1),ent("fr","Frete",fmtCel(nz(c0.frete),0),78,0),o.ver,
+  var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol"})};
+  // editáveis aqui são os mesmos campos editáveis na linha da calculadora
+  var tdX=tp==="reb"?ent("rb","Rebate",pctOut(nz(c0.reb)),64,1):tp==="verba"?ent("vb","Verba do canal",fmtCel(nz(c0.vb),0),78,0):ent("com","Comissão",pctOut(c0.com),64,1);
+  tdX.appendChild(h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="verba"?"verba em valor":"% de comissão"}));
+  tb.appendChild(h("tr",{style:"border-top:2px solid var(--accent)"},h("td",{class:"canal"},"Ação",h("span",{class:"sub",text:"edite os campos"})),o.com,k.kind==="ml"?ent("fr","Frete",fmtCel(nz(c0.frete),0),78,0):h("td",{class:"num",text:fmt(nz(c0.frete))}),o.ver,
     o.pad,o.min,o.prat,o.fin,ent("bm","PIX/boleto canal",pctOut(e0.bm),56,1),ent("bs","PIX/boleto Sanbox",pctOut(e0.bs),56,1),o.vis,o.mar,
     ent("preco","Preço",c0.prat!=null?fmtCel(c0.prat,0):"",92,0),tdX,temAcr(k)?ent("ac","Acréscimo de frete",fmtCel(nz(c0.acr),0),78,0):h("td",{class:"num simcol",text:"—"}),o.sit));
   box.appendChild(h("div",{class:"wrap"},tab));
@@ -867,7 +868,7 @@ function rAcaoBox(){
   function le(){var v={preco:num(ins.preco.value)},erro=null;
     [["com",1],["rb",1],["bm",1],["bs",1],["vb",0],["fr",0],["ac",0]].forEach(function(c){if(!ins[c[0]])return;var t=String(ins[c[0]].value).trim();if(!t){v[c[0]]=0;return}var x=c[1]?pctIn(t):num(t);if(x==null||x<0||(c[1]&&x>=1))erro=c[0];else v[c[0]]=x});
     return {v:v,erro:erro}}
-  function conta(){var r=le(),vz=["pad","min","prat","fin","vis","mar","ver"];
+  function conta(){var r=le(),vz=["pad","min","prat","fin","vis","mar","ver"];poe(o.com,pct(r.v.com!=null&&!r.erro?r.v.com:c0.com));
     if(r.erro||!(r.v.preco>0)){vz.forEach(function(x){poe(o[x],"—")});poe(o.sit,h("span",{class:"pill "+(r.erro?"bad":"neutral"),text:r.erro?"Valor inválido":"Informe o preço"}));det.textContent="";return null}
     var e=calcAcao(k,l,r.v,ins.ini.value||S.ref);if(!e)return null;var b=baseDe(k,e,r.v.preco),fx=faixa(b.margem,e);
     poe(o.ver,pct(b.verba));poe(o.pad,fmt(b.padrao));poe(o.min,fmt(b.min));poe(o.prat,fmt(b.preco));poe(o.fin,fmt(b.fin));poe(o.vis,fmt(b.vista));
