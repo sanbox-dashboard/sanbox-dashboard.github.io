@@ -341,8 +341,8 @@ var CAT={"Acessórios para Veículos":[.12,.17],"Agro":[.115,.165],"Alimentos e 
 function catNeg(t){t=norm(t);if(t==="edom"||t.indexOf("eletrodom")===0||t.indexOf("eletroport")===0)return "Eletrodomésticos";if(t.indexOf("audio")===0)return "Eletrônicos, Áudio e Vídeo";return null}
 // Planilhas de negociação: uma linha por SKU e período na aba Histórico. Para outro canal, acrescente uma entrada aqui.
 var NEG=[
- {ch:"cb",nome:"Casas Bahia",titulo:"Montagem Negociações Via Varejo",sid:"1q4DQm2Z0hJGr_FcA5Z7tuMdwkHQUjXUNftH0LyNy5hA",aba:"'Histórico'",ult:"N",m:{em:0,cat:1,sku:2,com:5,ini:6,fim:7,pm:8,ps:9,ev:10,preco:11,pix:12,obs:13}},
- {ch:"amz",nome:"Amazon",titulo:"Comissões Negociadas Amazon",sid:"1Yyrf-Si0KBe5vNJ0w0NuecEinODww74QulpZ6d4q9ZE",aba:"'Histórico'",ult:"L",m:{ini:0,fim:1,sku:2,cat:5,com:7,ev:8,obs:11}}
+ {ch:"cb",nome:"Casas Bahia",titulo:"Montagem Negociações Via Varejo",sid:"1q4DQm2Z0hJGr_FcA5Z7tuMdwkHQUjXUNftH0LyNy5hA",aba:"'Histórico'",ult:"N",m:{em:0,cat:1,sku:2,idn:3,com:5,ini:6,fim:7,pm:8,ps:9,ev:10,preco:11,pix:12,obs:13}},
+ {ch:"amz",nome:"Amazon",titulo:"Comissões Negociadas Amazon",sid:"1Yyrf-Si0KBe5vNJ0w0NuecEinODww74QulpZ6d4q9ZE",aba:"'Histórico'",ult:"L",m:{ini:0,fim:1,sku:2,idn:3,cat:5,com:7,ev:8,obs:11}}
 ];
 // Ordem dos canais: Mercado Livre, Casas Bahia, Magalu, Shopee, Amazon
 var CH=[
@@ -425,7 +425,7 @@ function pct(n){return n==null?"—":(n*100).toLocaleString("pt-BR",{minimumFrac
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
 function balde(sku){var h=0;for(var i=0;i<sku.length;i++)h=(h*31+sku.charCodeAt(i))>>>0;var b=h%32;return "b"+(b<10?"0":"")+b}
 function vigenteEm(lista,ref){var b=null;(lista||[]).forEach(function(e){if(e.ini<=ref&&ref<=e.fim&&(!b||e.ord>b.ord))b=e});return b}
-window.__precificacao={acaoAtiva:function(a,b,c){return acaoAtiva(a,b,c)},chMeli:chMeli,ttCustos:ttCustos,ttPreco:ttPreco,efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
+window.__precificacao={idAnuncio:idAnuncio,emUso:emUso,acaoAtiva:function(a,b,c){return acaoAtiva(a,b,c)},chMeli:chMeli,ttCustos:ttCustos,ttPreco:ttPreco,efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
 
 /* ---------- estado ---------- */
 var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotação Widescreen HD+ HDMI VGA",marca:"BELMICRO TECNOLOGIA S/A",compra:329.9,desc:0,F:329.9,G:299.38,I:0.022,J:0.0925,K:0,ch:{
@@ -437,7 +437,7 @@ var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotaç�
  mgl:{verba:0,com:.14,frete:0,q:0,ads:.02,alvo:13,alvoMin:10,padrao:507.74,min:483.63,prat:949.9,ai:0,margem:.4047,final:820.71,acr:0,ao:.04,reb:.04,bm:.04,bs:.06},
  shp:{verba:0,com:.14,frete:0,ads:.02,padrao:538.95,min:478.63,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0},
  amz:{verba:0,com:.11,frete:0,ads:.028,padrao:518.41,min:462.37,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0}}};
-var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],rascs:[],rasc:{id:null,nome:"",marca:"",compra:null,ref:"",v:{}},sujo:{},acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null,promos:[],promoIdx:{},mlInfo:null};
+var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],rascs:[],rasc:{id:null,nome:"",marca:"",compra:null,ref:"",v:{}},sujo:{},acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null,promos:[],promoIdx:{},mlInfo:null,mlb:{},idCanal:{}};
 S.porSku[EXEMPLO.sku]=EXEMPLO;
 
 /* ---------- DOM util ---------- */
@@ -686,7 +686,10 @@ function rCalc(){
     var inX=e?campoAj(k,l,e,tp==="reb"?"rb":tp==="com"?"com":"vb",tp!=="verba",78,tp==="reb"?"Rebate":tp==="com"?"Comissão do SKU":"Verba"):travado(78);
     var tdX=h("td",{class:"num simcol sim"},inX,h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="com"?"% de comissão":"verba em valor"}));
     var tdPad=h("td",{class:"num",text:fmt(e?e.padrao:null)}),tdMin=h("td",{class:"num",text:fmt(e?e.min:null)}),tdVis=h("td",{class:"num"}),tdMar=h("td",{class:"num"});
-    var tdC=h("td",{class:"canal"},k.nome);
+    var tdC=h("td",{class:"canal"},k.nome),uso=k.kind==="ml"?emUso(l,k.id,ref):null,idc=subId(l,k.id);
+    if(uso===true)tdC.appendChild(h("span",{class:"pill good",style:"margin-left:6px",title:"Envio usado agora neste anúncio, segundo o Histórico do Meli",text:"em uso"}));
+    if(uso===false)tdC.appendChild(h("span",{class:"pill neutral",style:"margin-left:6px",title:"O anúncio está rodando no outro tipo de envio",text:"fora de uso"}));
+    if(idc)tdC.appendChild(idc);
     if(ls.length>1||l!==s.sku)tdC.appendChild(h("span",{class:"sub",text:"anúncio "+l}));
     if(acs.length)tdC.appendChild(h("span",{class:"pill "+(ativas>1?"warn":"neutral"),style:"margin-top:3px",text:ativas+(ativas===1?" ação ativa":" ações ativas")+(acs.length>ativas?" · "+(acs.length-ativas)+" futura"+(acs.length-ativas>1?"s":""):"")}));
     var tdCom=h("td",{class:"num"},pct(c.com));
@@ -792,6 +795,16 @@ function filtrados(){
   return S.skus.filter(function(s){return (!ma||s.marca===ma)&&(!so||com[s.sku])&&(!sn||s.novo)&&(!q||(s._n||(s._n=norm(s.sku+" "+s.nome+" "+s.marca))).indexOf(q)>=0)});
 }
 function dataCurta(t){return new Date(t).toLocaleDateString("pt-BR")}
+// Código do anúncio no canal: MLB no Meli (o mesmo para ME1 e ME2; um para Premium e outro para Clássico), ASIN na Amazon, SKU do canal na Casas Bahia
+function tipoMl(ch){return (ch==="mlp"||ch==="me1p")?"P":(ch==="mlc"||ch==="me1c")?"C":null}
+function regMlb(sku,ch){var t=tipoMl(ch);if(!t)return null;var u=String(sku).toUpperCase(),r=S.mlb[u]||S.mlb[base(u)];return r&&r[t]?r[t]:null}
+function idAnuncio(sku,ch){var t=tipoMl(ch),u=String(sku).toUpperCase();if(t){var r=regMlb(sku,ch);return r?r.mlb:""}var m=S.idCanal[ch];return m?(m[u]||m[base(u)]||""):""}
+function rotId(ch){return tipoMl(ch)?"MLB":ch==="amz"?"ASIN":ch==="cb"?"SKU Casas Bahia":"Código"}
+// O anúncio do Meli está rodando em ME1 ou em ME2? Vale o envio das campanhas aderidas na data; sem campanha na data, o da última linha do Histórico.
+// Devolve true (este envio está em uso), false (o outro está) ou null (sem informação).
+function emUso(sku,ch,ref){var r=regMlb(sku,ch);if(!r||!r.linhas.length)return null;var me1=(ch==="me1p"||ch==="me1c"),v=r.linhas.filter(function(x){return x.ok&&x.ini&&x.ini<=ref&&ref<=x.fim});
+  if(!v.length){var u=null;r.linhas.forEach(function(x){if(!u||x.n>u.n)u=x});v=[u]}return v.some(function(x){return x.me1===me1})}
+function subId(sku,ch){var id=idAnuncio(sku,ch);return id?h("span",{class:"sub",style:"font-family:var(--mono)",title:rotId(ch),text:(tipoMl(ch)?"":rotId(ch)+" ")+id}):null}
 // Canal do sistema para uma linha do Histórico do Meli (Tipo Premium/Clássico e Envio ME1/ME2)
 function chMeli(tipo,envio){var p=/premium/i.test(tipo),c=/cl[aá]ssico/i.test(tipo);if(!p&&!c)return null;var me1=/me\s*1/i.test(envio);return me1?(p?"me1p":"me1c"):(p?"mlp":"mlc")}
 function sitPromo(p,ref){return !p.ok?(p.status||"Não aderida"):ref<p.ini?"Futura":ref>p.fim?"Encerrada":"Vigente"}
@@ -817,13 +830,17 @@ function seloAcao(x){return h("span",{class:"sub",title:(x.meli?"Campanha Meli "
 function rTab(){
   var canal=$("fCanal").value,met=$("fMet").value,lista=filtrados(),th=$("tTab").tHead,tb=$("tTab").tBodies[0];limpa(th);limpa(tb);
   $("fMet").disabled=!!canal;
-  var cab=h("tr",null,h("th",{text:"SKU"}),h("th",{text:"Produto"}),h("th",{text:"Marca"}));
+  var cab=h("tr",null,h("th",{text:"SKU"}),h("th",{text:"Produto"}),h("th",{text:"Marca"})),kId=canal?chDe(canal):null,temId=kId&&(tipoMl(canal)||canal==="amz"||canal==="cb");
+  if(!canal)["MLB Premium","MLB Clássico","ASIN Amazon"].forEach(function(t){cab.appendChild(h("th",{text:t}))});else if(temId)cab.appendChild(h("th",{text:rotId(canal)}));
   var k1=canal?CH.filter(function(k){return k.id===canal})[0]:null;
   if(k1)["Comissão vigente","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem atual","Ações ativas","Última alteração"].forEach(function(t,i){cab.appendChild(h("th",{class:i<6?"num":"",text:t}))});
   else CH.forEach(function(k){cab.appendChild(h("th",{class:"num",text:k.nome}))});
   th.appendChild(cab);
   lista.slice(0,S.limite).forEach(function(s){
     var tr=h("tr",{tabindex:"0"},h("td",{class:"num",style:"text-align:left",text:s.sku}),h("td",{class:"nome",title:s.nome||"",text:s.nome||""}),h("td",{text:s.marca||""}));
+    var mono="font-family:var(--mono);font-size:12px";
+    if(!canal)[idAnuncio(s.sku,"mlp"),idAnuncio(s.sku,"mlc"),idAnuncio(s.sku,"amz")].forEach(function(x){tr.appendChild(h("td",{style:mono,text:x||"—"}))});else if(temId)tr.appendChild(h("td",{style:mono,text:idAnuncio(s.sku,canal)||"—"}));
+    var ini0=tr.children.length;
     if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}},c=e.c,u=S.ult[s.sku+"|"+k1.id],na=acoesDe(s.sku,k1.id,S.ref).filter(function(a){return a.ini<=S.ref});
       tr.appendChild(h("td",{class:"num"},pct(c.com),e.neg?h("span",{class:"sub",text:"negociada até "+dBR(e.neg.fim).slice(0,5)}):null));
       var xa=acaoAtiva(s.sku,k1.id,S.ref);
@@ -833,6 +850,9 @@ function rTab(){
     }else CH.forEach(function(k){var xb=(met==="prat"||met==="final"||met==="margem")?acaoAtiva(s.sku,k.id,S.ref):null;
       if(xb){tr.appendChild(h("td",{class:"num"},met==="margem"?pilMargem(xb.b.margem,{mMin:xb.b.mMin}):fmt(met==="prat"?xb.a.preco:xb.b.vista),seloAcao(xb)));return}
       if(met==="margem"){var em=efetivo(s,k,s.sku,S.ref);tr.appendChild(h("td",{class:"num"},pilMargem(em?em.margem:null,em),seloNeg(s.sku,k.id,S.ref)));return}var c=s.ch[k.id]||{},v=c[met];if(v==null&&(met==="padrao"||met==="min")&&(s.novo||s._custoKd)){var en=efetivo(s,k,s.sku,S.ref);v=en?en[met]:null}tr.appendChild(h("td",{class:"num"},fmt(v),v!=null?seloNeg(s.sku,k.id,S.ref):null))});
+    // Meli: destaca o envio em uso (ME1 ou ME2) e esmaece o outro
+    if(!k1)CH.forEach(function(k,i){if(k.kind!=="ml")return;var u=emUso(s.sku,k.id,S.ref),td=tr.children[ini0+i];if(!td||u==null)return;
+      if(u){td.style.fontWeight="700";td.style.boxShadow="inset 3px 0 0 var(--good)";td.title=(td.title?td.title+" · ":"")+"Envio em uso neste anúncio"}else{td.style.opacity=".4";td.title="Envio fora de uso neste anúncio"}});
     function abrir(){selecionar(s);location.hash="#calculadora"}
     tr.addEventListener("click",abrir);tr.addEventListener("keydown",function(e){if(e.key==="Enter")abrir()});
     tb.appendChild(tr);
@@ -847,8 +867,8 @@ $("btMais").addEventListener("click",function(){S.limite+=200;rTab()});
 $("btCopiar").addEventListener("click",function(){
   var canal=$("fCanal").value,met=$("fMet").value,k1=canal?CH.filter(function(k){return k.id===canal})[0]:null,bt=$("btCopiar");
   function n(v,p){return v==null?"":(p?(v*100):v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false})}
-  var L=[["SKU","Produto","Marca"].concat(k1?["Comissão vigente %","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem %"]:CH.map(function(k){return k.nome})).join("\t")];
-  filtrados().forEach(function(s){var r=[s.sku,String(s.nome||"").replace(/\s+/g," "),s.marca||""];
+  var L=[["SKU","Produto","Marca"].concat(k1?[rotId(canal)]:["MLB Premium","MLB Clássico","ASIN Amazon"]).concat(k1?["Comissão vigente %","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem %"]:CH.map(function(k){return k.nome})).join("\t")];
+  filtrados().forEach(function(s){var r=[s.sku,String(s.nome||"").replace(/\s+/g," "),s.marca||""];if(k1)r.push(idAnuncio(s.sku,canal));else r.push(idAnuncio(s.sku,"mlp"),idAnuncio(s.sku,"mlc"),idAnuncio(s.sku,"amz"));
     if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}},xa=acaoAtiva(s.sku,k1.id,S.ref);r.push(n(e.c.com,true),n(e.padrao),n(e.min),n(xa?xa.a.preco:e.c.prat),n(xa?xa.b.vista:e.vista),n(xa?xa.b.margem:e.margem,true))}
     else CH.forEach(function(k){var c=s.ch[k.id]||{},xb=(met==="prat"||met==="final"||met==="margem")?acaoAtiva(s.sku,k.id,S.ref):null;r.push(xb?n(met==="prat"?xb.a.preco:met==="final"?xb.b.vista:xb.b.margem,met==="margem"):n(c[met],met==="margem"))});
     L.push(r.join("\t"))});
@@ -970,9 +990,9 @@ function acoesFiltradas(ref){
 // planilha das ações filtradas: mesmas colunas da tela, mais a base que não cabe na linha
 function tabelaAcoes(){
   var ref=hojeISO(),n=function(v,pc){return v==null?"":(pc?v*100:v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false})};
-  var L=[["Ação","Observação","SKU","Produto","Marca","Canal","Início","Fim","Situação","Comissão %","Frete","Verba do fornecedor %","Preço padrão","Preço mínimo","Preço da ação","Preço final","PIX/boleto canal %","PIX/boleto Sanbox %","Preço à vista","Margem %","Margem à vista %","Rebate %","Verba do canal (valor)","Acréscimo de frete","Preço de compra","Custo líquido","Outros custos do canal %","DIFAL %","PIS/Cofins %","Margem mínima do canal %","Situação da margem","Base","Gravada em","Gravada por"]];
+  var L=[["Ação","Observação","SKU","Anúncio (MLB, ASIN ou SKU do canal)","Produto","Marca","Canal","Início","Fim","Situação","Comissão %","Frete","Verba do fornecedor %","Preço padrão","Preço mínimo","Preço da ação","Preço final","PIX/boleto canal %","PIX/boleto Sanbox %","Preço à vista","Margem %","Margem à vista %","Rebate %","Verba do canal (valor)","Acréscimo de frete","Preço de compra","Custo líquido","Outros custos do canal %","DIFAL %","PIS/Cofins %","Margem mínima do canal %","Situação da margem","Base","Gravada em","Gravada por"]];
   acoesFiltradas(ref).forEach(function(a){var p=produtoDe(a.sku),k=chDe(a.ch),b=a.base,gravada=!!b;if(!b&&p&&k){var ea=calcAcao(k,a.sku,{preco:a.preco},a.ini>ref?a.ini:ref);if(ea)b=baseDe(k,ea,a.preco)}b=b||{};
-    L.push([a.nome,a.obs||"",a.sku,p?String(p.nome||"").replace(/\s+/g," "):"",p?p.marca||"":"",k?k.nome:a.ch,dBR(a.ini),dBR(a.fim),sitAcao(a,ref),n(b.com,1),n(b.frete),n(b.verba,1),n(b.padrao),n(b.min),n(a.preco),n(b.fin),n(b.bm,1),n(b.bs,1),n(b.vista),n(b.margem,1),n(b.mVista,1),n(b.reb,1),n(b.vb),n(b.acr),n(b.compra),n(b.custo),n(b.ads,1),n(b.dif,1),n(b.pis,1),n(b.mMin,1),
+    L.push([a.nome,a.obs||"",a.sku,idAnuncio(a.sku,a.ch),p?String(p.nome||"").replace(/\s+/g," "):"",p?p.marca||"":"",k?k.nome:a.ch,dBR(a.ini),dBR(a.fim),sitAcao(a,ref),n(b.com,1),n(b.frete),n(b.verba,1),n(b.padrao),n(b.min),n(a.preco),n(b.fin),n(b.bm,1),n(b.bs,1),n(b.vista),n(b.margem,1),n(b.mVista,1),n(b.reb,1),n(b.vb),n(b.acr),n(b.compra),n(b.custo),n(b.ads,1),n(b.dif,1),n(b.pis,1),n(b.mMin,1),
       b.margem==null?"":faixa(b.margem,{mMin:b.mMin}).t,gravada?"gravada com a ação":"calculada com os parâmetros de hoje",new Date(a.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}),a.por||""])});
   return L;
 }
@@ -989,7 +1009,7 @@ function rAcoes(){
     if(b&&b.mVista!=null&&b.margem!=null&&Math.abs(b.mVista-b.margem)>0.00005)tdM.appendChild(h("span",{class:"sub",text:"à vista "+pct(b.mVista)}));
     if(b&&tp==="reb"&&b.reb>0)tdF.appendChild(h("span",{class:"sub",text:"rebate "+pct(b.reb)}));if(b&&tp==="verba"&&b.vb>0)tdF.appendChild(h("span",{class:"sub",text:"verba "+fmt(b.vb)}));
     tb.appendChild(h("tr",null,h("td",{class:"canal"},a.nome,a.obs?h("span",{class:"sub",text:a.obs}):null,h("span",{class:"sub",text:gravada?"base gravada em "+new Date(a.t).toLocaleDateString("pt-BR")+(a.por?" por "+a.por:""):"base de hoje (ação gravada sem base)"})),
-      h("td",{title:p?p.nome:""},a.sku,h("span",{class:"sub",style:"max-width:220px;white-space:normal",text:p?p.nome:"Fora da planilha de preços"})),h("td",{text:k?k.nome:a.ch}),h("td",null,dBR(a.ini),h("span",{class:"sub",text:"a "+dBR(a.fim)})),
+      h("td",{title:p?p.nome:""},a.sku,subId(a.sku,a.ch),h("span",{class:"sub",style:"max-width:220px;white-space:normal",text:p?p.nome:"Fora da planilha de preços"})),h("td",{text:k?k.nome:a.ch}),h("td",null,dBR(a.ini),h("span",{class:"sub",text:"a "+dBR(a.fim)})),
       n(b?pct(b.com):"—"),n(b?fmt(b.frete):"—"),n(b?pct(b.verba):"—"),n(b?fmt(b.padrao):"—"),n(b?fmt(b.min):"—"),h("td",{class:"num"},h("strong",{text:fmt(a.preco)})),tdF,n(b?pct(b.bm):"—"),n(b?pct(b.bs):"—"),n(b?fmt(b.vista):"—"),tdM,
       n(!b?"—":tp==="reb"?pct(b.reb):tp==="verba"?fmt(b.vb):pct(b.com)),n(b&&k&&temAcr(k)?fmt(b.acr):"—"),tdS,tdB))});
   if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"19",class:"muted",text:S.acoesMsg||"Nenhuma ação nesta seleção."})));
@@ -1303,7 +1323,7 @@ function rHist(){
   var ma=$("hMarca").value,ca=$("hCanal").value,q=norm($("hQ").value.trim()),tb=$("tHist").tBodies[0];limpa(tb);
   var l=S.mud.filter(function(m){return (!ma||m.marca===ma)&&(!ca||m.ch===ca)&&(!q||norm(m.sku+" "+m.nome+" "+m.campo+" "+m.q).indexOf(q)>=0)}).slice(0,500);
   l.forEach(function(m){var ehP=!!EHPCT[m.campo]||/%$/.test(m.campo),f=function(v){return v==null?"—":ehP?pct(v):fmt(v)},v=(!ehP&&m.de>0&&m.para!=null)?(m.para-m.de)/m.de:null;
-    tb.appendChild(h("tr",null,h("td",{text:new Date(m.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}),h("td",{class:"num",style:"text-align:left",text:m.sku||"—"}),h("td",{text:m.nome||""}),h("td",{text:m.marca||""}),h("td",{text:m.canal||""}),
+    tb.appendChild(h("tr",null,h("td",{text:new Date(m.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}),h("td",{class:"num",style:"text-align:left"},m.sku||"—",m.sku&&m.ch?subId(m.sku,m.ch):null),h("td",{text:m.nome||""}),h("td",{text:m.marca||""}),h("td",{text:m.canal||""}),
       h("td",{text:m.campo==="planilha"?"Preço praticado (planilha)":ROT[m.campo]||m.campo}),h("td",{class:"num",text:f(m.de)}),h("td",{class:"num",text:f(m.para)}),h("td",{class:"num"},v==null?"—":h("span",{class:"pill "+(v<0?"bad":"good"),text:(v>0?"+":"")+pct(v)})),h("td",{text:m.q||""})))});
   if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"10",class:"muted",text:S.histMsg||"Nenhuma alteração registrada ainda."})));
 }
@@ -1472,13 +1492,15 @@ async function carregar(refresh,quieto){
     if((location.hash||"")==="#verbas")rVerbas();
     // campanhas do Mercado Livre: aba Histórico da planilha de negociações (se falhar, só as ações do sistema valem)
     try{var mF=[];for(var mi=0;mi<ML.faixas.length;mi++)mF.push(gv(ML.aba+"!"+ML.faixas[mi],ML.sid));mF=await Promise.all(mF);
-      var ult={},nLin=mF[0].length;for(var ri=0;ri<nLin;ri++){var a3=mF[0][ri]||[],hi=mF[1][ri]||[],kn=mF[2][ri]||[],pq=mF[3][ri]||[],st=String((mF[4][ri]||[])[0]||"").trim();
+      var ult={},nLin=mF[0].length,mlbs={};for(var ri=0;ri<nLin;ri++){var a3=mF[0][ri]||[],hi=mF[1][ri]||[],kn=mF[2][ri]||[],pq=mF[3][ri]||[],st=String((mF[4][ri]||[])[0]||"").trim();
+        var skI=String(a3[2]||"").trim().toUpperCase(),mlI=String(a3[1]||"").trim(),tpI=/premium/i.test(hi[0]||"")?"P":/cl[aá]ssico/i.test(hi[0]||"")?"C":null;
+        if(skI&&mlI&&tpI){var dI=dmy(kn[0]),dF=dmy(kn[1]),reg=mlbs[skI]||(mlbs[skI]={}),it=reg[tpI]||(reg[tpI]={mlb:mlI,linhas:[]});it.mlb=mlI;it.linhas.push({me1:/me\s*1/i.test(hi[1]||""),ini:dI?dI.d:"",fim:dF?dF.d:"",ok:/aderido/i.test(st),n:ri})}
         var sk=String(a3[2]||"").trim().toUpperCase(),chm=chMeli(String(hi[0]||""),String(hi[1]||"")),di=dmy(kn[0]),df=dmy(kn[1]),pf=num(kn[3]);if(!sk||!chm||!di||!df||!(pf>0))continue;
         var rv=num(pq[0]),rp=num(String(pq[1]||"").indexOf("%")>=0?pq[1]:String(pq[1]||"")+"%"),mlb=String(a3[1]||"").trim(),nm=String(a3[0]||"").trim()||"Campanha";
         ult[mlb+"|"+nm+"|"+di.d+"|"+df.d+"|"+chm+"|"+sk]={ch:chm,sku:sk,nome:nm,mlb:mlb,ini:di.d,fim:df.d,preco:pf,de:num(kn[2]),rebV:nz(rv),reb:rp!=null?rp:(pf>0?nz(rv)/pf:0),status:st,ok:/aderido/i.test(st),n:ri}}
       var lp=Object.keys(ult).map(function(c){return ult[c]}).sort(function(a,b){return a.n-b.n}),ix={};lp.forEach(function(p){(ix[p.ch+"|"+p.sku]=ix[p.ch+"|"+p.sku]||[]).push(p)});
-      if(!lp.length)throw {code:"formato"};S.promos=lp;S.promoIdx=ix;S.mlInfo={n:lp.length,vig:lp.filter(function(p){return sitPromo(p,S.ref)==="Vigente"}).length}}
-    catch(e){S.promos=[];S.promoIdx={};S.mlInfo={erro:true};falhas.push("as campanhas do Mercado Livre (aba Histórico)")}
+      if(!lp.length)throw {code:"formato"};S.promos=lp;S.promoIdx=ix;S.mlb=mlbs;S.mlInfo={n:lp.length,vig:lp.filter(function(p){return sitPromo(p,S.ref)==="Vigente"}).length}}
+    catch(e){S.promos=[];S.promoIdx={};S.mlb={};S.mlInfo={erro:true};falhas.push("as campanhas do Mercado Livre (aba Histórico)")}
     rCalc();
     var negCat={};
     for(var gi=0;gi<NEG.length;gi++){var g=NEG[gi];
@@ -1486,6 +1508,7 @@ async function carregar(refresh,quieto){
         try{linhas=await gv(g.aba+"!A2:"+g.ult,g.sid)}
         catch(e1){if(!e1||e1.code!=="response_too_large")throw e1;linhas=[];for(var st=2;st<20000;st+=300){var parte;try{parte=await gv(g.aba+"!A"+st+":"+g.ult+(st+299),g.sid)}catch(e2){if(linhas.length)break;throw e2}if(!parte.length)break;for(var pi=0;pi<parte.length;pi++)linhas[st-2+pi]=parte[pi]}}
         var mapa={},bases={},nOk=0;
+        var idsC={};linhas.forEach(function(r){if(!r||g.m.idn==null)return;var sk0=String(r[g.m.sku]||"").trim().toUpperCase(),idv=String(r[g.m.idn]||"").trim();if(sk0&&idv&&idv!=="-")idsC[sk0]=idv});S.idCanal[g.ch]=idsC;
         linhas.forEach(function(r,i){if(!r)return;var sku=String(r[g.m.sku]||"").trim().toUpperCase(),com=num(r[g.m.com]),di=dmy(r[g.m.ini]),df=dmy(r[g.m.fim]);if(!sku||com==null||!di||!df)return;
           if(String(r[g.m.com]).indexOf("%")<0&&com>1)com=com/100;
           var em=g.m.em!=null?dmy(r[g.m.em]):null,idx=("00000"+i).slice(-6);
