@@ -727,7 +727,7 @@ function rCalc(){
     else if(e&&e.fonteCom==="sku"){tdCom.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"ajustada no SKU"})));tdCom.appendChild(h("span",{class:"sub",text:(e.negIgnorada?"negociada "+pct(e.neg.com)+" · ":"")+"padrão "+pct(e.comPadrao)}))}
     else if(e&&e.fonteCom==="padrao")tdCom.appendChild(h("span",{class:"sub",text:"editada nos parâmetros"}));
     else if(e&&e.fonteCom==="cat")tdCom.appendChild(h("span",{class:"sub",text:"pela categoria"}));
-    if(k.tt){tdCom.title="Abaixo de 50,00: comissão de 10% e 4,00 por item. Frete Grátis: 6% do preço, limitado a 50,00 por produto.";tdCom.appendChild(h("span",{class:"sub",text:"+ 6,00 por item"}));tdCom.appendChild(h("span",{class:"sub",text:"+ frete grátis 6% (teto 50,00)"}));tdCom.appendChild(h("span",{class:"sub",text:"+ campanha "+pct(c.ads)}))}
+
     if(e){var bAj=h("button",{type:"button",class:"mini",style:"margin-top:4px",text:S.edit===id?"Fechar ajuste":"Ajustar"});bAj.addEventListener("click",function(){S.edit=S.edit===id?null:id;rCalc()});tdC.appendChild(h("span",{class:"sub"},bAj));
       var bAc=h("button",{type:"button",class:"mini",style:"margin-top:4px",title:"Calcular um preço de ação (oferta relâmpago, campanha) sem mexer no preço praticado e gravar com a base de cálculo",text:"Calcular ação"});bAc.addEventListener("click",function(){S.acaoF={ch:k.id,l:l,sku:S.sel.sku};rAcaoBox();try{$("acaoBox").scrollIntoView({behavior:"smooth",block:"center"})}catch(x){}});tdC.appendChild(h("span",{class:"sub"},bAc))}
     var xc=e?acaoAtiva(l,k.id,ref):null,tdReb=h("td",{class:"num"}),tdCamp=h("td",{class:"num simcol"});
@@ -740,7 +740,7 @@ function rCalc(){
       celPix(k,l,e,"bm"),celPix(k,l,e,"bs"),
       tdVis,tdMar,
       h("td",{class:"num simcol sim"},inp),tdX,celAcr(k,l,e),tdCamp,tdS));
-    linhasCalc[id]={k:k,l:l,e:e,fin:tdFin,prat:tdPrat,inp:inp,s:tdS,pad:tdPad,min:tdMin,vis:tdVis,mar:tdMar};atualizaLinha(id);
+    linhasCalc[id]={k:k,l:l,e:e,fin:tdFin,prat:tdPrat,inp:inp,s:tdS,pad:tdPad,min:tdMin,vis:tdVis,mar:tdMar,com:tdCom};atualizaLinha(id);
     if(e&&(e.neg||acs.length||S.edit===id)){
       var td=h("td",{colspan:"18"});
       if(S.edit===id){var aj=e.aj||{},i1=h("input",{type:"text",inputmode:"decimal",id:"ajCom",value:pctOut(aj.com),placeholder:pctOut(e.c.com)}),i2=h("input",{type:"text",inputmode:"decimal",id:"ajBm",value:pctOut(aj.bm),placeholder:pctOut(e.bm)}),i3=h("input",{type:"text",inputmode:"decimal",id:"ajBs",value:pctOut(aj.bs),placeholder:pctOut(e.bs)});
@@ -773,7 +773,11 @@ function atualizaLinha(id){
   var L=linhasCalc[id],e=L.e,c=e?e.c:{},P=c.prat,tp=tipoX(L.k),fin=e?e.fin:null;
   limpa(L.prat);L.prat.appendChild(document.createTextNode(P>0?fmt(P):"—"));
   if(e&&e.aj&&e.aj.pp!=null)L.prat.appendChild(h("span",{class:"sub",text:e.pratPl!=null?"planilha "+fmt(e.pratPl):"definido aqui"}));
-  else if(e&&e.pratDe){L.prat.appendChild(h("span",{class:"sub",text:e.pratDe==="neg"?"negociado":"da campanha"}));if(e.pratPl!=null&&Math.abs(e.pratPl-P)>0.005)L.prat.appendChild(h("span",{class:"sub",text:"planilha "+fmt(e.pratPl)}))}
+  else if(e&&e.pratDe)L.prat.title=(e.pratDe==="neg"?"Preço negociado em vigor":"Preço da campanha em vigor")+(e.pratPl!=null?" · planilha "+fmt(e.pratPl):"");
+  // TikTok Shop: uma comissão única, com tudo somado sobre o preço (comissão + taxa por item + frete grátis + campanha)
+  if(L.k.tt&&L.com&&e){var Pt=P>0?P:(e.padrao>0?e.padrao:null);if(Pt){var tc=ttCustos(c,Pt),tot=tc.com+nz(c.ads)+tc.fixo/Pt;
+    limpa(L.com);L.com.appendChild(document.createTextNode(pct(tot)));
+    L.com.title="Sobre "+fmt(Pt)+(P>0?"":" (preço padrão)")+": comissão "+pct(tc.com)+" + "+fmt(Pt<TT.limite?TT.fixoBaixo:TT.fixoAlto)+" por item + frete grátis "+fmt(Math.min(TT.sfp*Pt,TT.sfpTeto))+" + campanha "+pct(c.ads)}}
   limpa(L.fin);L.fin.appendChild(document.createTextNode(fin==null?"—":fmt(fin)));
   if(fin!=null&&tp==="reb"&&nz(c.reb)>0)L.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(c.reb)}));
   if(fin!=null&&tp==="verba"&&nz(c.vb)>0)L.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(c.vb)}));
