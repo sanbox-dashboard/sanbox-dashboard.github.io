@@ -700,7 +700,7 @@ function rCalc(){
     var xc=e?acaoAtiva(l,k.id,ref):null,tdReb=h("td",{class:"num"}),tdCamp=h("td",{class:"num simcol"});
     if(xc&&xc.reb>0){tdReb.appendChild(document.createTextNode(pct(xc.reb)));if(xc.rebV>0)tdReb.appendChild(h("span",{class:"sub",text:fmt(xc.rebV)+" da campanha"}))}
     else if(e&&nz(c.reb)>0){tdReb.appendChild(document.createTextNode(pct(c.reb)));tdReb.appendChild(h("span",{class:"sub",text:e.aj&&e.aj.rb!=null?"só este SKU":"da planilha"}))}else tdReb.textContent="—";
-    if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:150px;white-space:normal;margin-left:auto",text:(xc.meli?"":"Ação ")+xc.a.nome+" · até "+dBR(xc.a.fim).slice(0,5)}));
+    if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:150px;white-space:normal;margin-left:auto",text:((xc.meli||xc.neg)?"":"Ação ")+xc.a.nome+" · até "+dBR(xc.a.fim).slice(0,5)}));
       if(xc.b&&xc.b.margem!=null)tdCamp.appendChild(h("span",{class:"sub"},pilMargem(xc.b.margem,{mMin:xc.b.mMin})))}else tdCamp.textContent="—";
     tb.appendChild(h("tr",null,tdC,tdCom,tdReb,celFrete(k,l,e),celVerba(e,c),
       tdPad,tdMin,tdPrat,tdFin,
@@ -801,13 +801,19 @@ function promosDe(sku,ch){return S.promoIdx[ch+"|"+String(sku).toUpperCase()]||[
 function acaoAtiva(sku,ch,ref){
   var m=null;S.acoes.forEach(function(a){if(!a.del&&a.sku===sku&&a.ch===ch&&a.ini<=ref&&ref<=a.fim&&a.preco>0&&(!m||a.preco<m.preco))m=a});
   var pm=null;promosDe(sku,ch).forEach(function(p){if(p.ok&&p.ini<=ref&&ref<=p.fim&&p.preco>0&&(!pm||p.preco<pm.preco))pm=p});
+  // negociação em vigor (Casas Bahia, Amazon) que traz preço negociado também concorre como preço de campanha
+  var ng=vigenteEm((S.neg[ch]||{})[sku],ref);
+  if(ng&&ng.preco>0&&(!m||ng.preco<m.preco)&&(!pm||ng.preco<pm.preco)){var kn=chDe(ch),bn=null;if(kn&&produtoDe(sku)){var en=calcAcao(kn,sku,{preco:ng.preco},ref);if(en){bn=baseDe(kn,en,ng.preco);if(ng.pix>0)bn.vista=ng.pix}}
+    return {a:{nome:ng.ev||"Negociação",ini:ng.ini,fim:ng.fim,preco:ng.preco},b:bn||{},neg:ng,reb:null,rebV:null}}
   if(!m&&!pm)return null;var k=chDe(ch),pr=produtoDe(sku),b=null;
   if(pm&&(!m||pm.preco<m.preco)){var cheio=pm.preco+nz(pm.rebV);if(k&&pr){var em=calcAcao(k,sku,{preco:cheio,rb:cheio>0?nz(pm.rebV)/cheio:0},ref);if(em)b=baseDe(k,em,cheio)}
     return {a:{nome:pm.nome,ini:pm.ini,fim:pm.fim,preco:pm.preco},b:b||{},meli:pm,reb:pm.reb,rebV:pm.rebV}}
   b=m.base;if(!b&&k&&pr){var e=calcAcao(k,sku,{preco:m.preco},ref);if(e)b=baseDe(k,e,m.preco)}
   return {a:m,b:b||{},reb:b&&b.reb>0?b.reb:null,rebV:null};
 }
-function seloAcao(x){return h("span",{class:"sub",title:(x.meli?"Campanha Meli ":"Ação ")+x.a.nome+", de "+dBR(x.a.ini)+" a "+dBR(x.a.fim)},h("span",{class:"pill good",text:(x.meli?"campanha até ":"ação até ")+dBR(x.a.fim).slice(0,5)}))}
+// selo para canal com comissão negociada em vigor mas sem preço de campanha
+function seloNeg(sku,ch,ref){var n=vigenteEm((S.neg[ch]||{})[sku],ref);return n?h("span",{class:"sub",title:(n.ev||"Negociação")+": comissão "+pct(n.com)+", de "+dBR(n.ini)+" a "+dBR(n.fim)},h("span",{class:"pill good",text:"campanha até "+dBR(n.fim).slice(0,5)})):null}
+function seloAcao(x){return h("span",{class:"sub",title:(x.meli?"Campanha Meli ":x.neg?"Negociação ":"Ação ")+x.a.nome+", de "+dBR(x.a.ini)+" a "+dBR(x.a.fim)},h("span",{class:"pill good",text:((x.meli||x.neg)?"campanha até ":"ação até ")+dBR(x.a.fim).slice(0,5)}))}
 function rTab(){
   var canal=$("fCanal").value,met=$("fMet").value,lista=filtrados(),th=$("tTab").tHead,tb=$("tTab").tBodies[0];limpa(th);limpa(tb);
   $("fMet").disabled=!!canal;
@@ -826,7 +832,7 @@ function rTab(){
       tr.appendChild(h("td",{text:u?dataCurta(u.t)+" (de "+fmt(u.de)+")":"—"}));
     }else CH.forEach(function(k){var xb=(met==="prat"||met==="final"||met==="margem")?acaoAtiva(s.sku,k.id,S.ref):null;
       if(xb){tr.appendChild(h("td",{class:"num"},met==="margem"?pilMargem(xb.b.margem,{mMin:xb.b.mMin}):fmt(met==="prat"?xb.a.preco:xb.b.vista),seloAcao(xb)));return}
-      if(met==="margem"){var em=efetivo(s,k,s.sku,S.ref);tr.appendChild(h("td",{class:"num"},pilMargem(em?em.margem:null,em)));return}var c=s.ch[k.id]||{},v=c[met];if(v==null&&(met==="padrao"||met==="min")&&(s.novo||s._custoKd)){var en=efetivo(s,k,s.sku,S.ref);v=en?en[met]:null}tr.appendChild(h("td",{class:"num",text:fmt(v)}))});
+      if(met==="margem"){var em=efetivo(s,k,s.sku,S.ref);tr.appendChild(h("td",{class:"num"},pilMargem(em?em.margem:null,em),seloNeg(s.sku,k.id,S.ref)));return}var c=s.ch[k.id]||{},v=c[met];if(v==null&&(met==="padrao"||met==="min")&&(s.novo||s._custoKd)){var en=efetivo(s,k,s.sku,S.ref);v=en?en[met]:null}tr.appendChild(h("td",{class:"num"},fmt(v),v!=null?seloNeg(s.sku,k.id,S.ref):null))});
     function abrir(){selecionar(s);location.hash="#calculadora"}
     tr.addEventListener("click",abrir);tr.addEventListener("keydown",function(e){if(e.key==="Enter")abrir()});
     tb.appendChild(tr);
