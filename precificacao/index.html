@@ -849,16 +849,13 @@ function seloAcao(x){return h("span",{class:"sub",title:(x.meli?"Campanha Meli "
 function rTab(){
   var canal=$("fCanal").value,met=$("fMet").value,lista=filtrados(),th=$("tTab").tHead,tb=$("tTab").tBodies[0];limpa(th);limpa(tb);
   $("fMet").disabled=!!canal;
-  var cab=h("tr",null,h("th",{text:"SKU"}),h("th",{text:"Produto"}),h("th",{text:"Marca"})),kId=canal?chDe(canal):null,temId=kId&&(tipoMl(canal)||canal==="amz"||canal==="cb");
-  if(!canal)["MLB Premium","MLB Clássico","ASIN Amazon"].forEach(function(t){cab.appendChild(h("th",{text:t}))});else if(temId)cab.appendChild(h("th",{text:rotId(canal)}));
+  var cab=h("tr",null,h("th",{text:"SKU"}),h("th",{text:"Produto"}),h("th",{text:"Marca"}));
   var k1=canal?CH.filter(function(k){return k.id===canal})[0]:null;
   if(k1)["Comissão vigente","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem atual","Ações ativas","Última alteração"].forEach(function(t,i){cab.appendChild(h("th",{class:i<6?"num":"",text:t}))});
   else CH.forEach(function(k){cab.appendChild(h("th",{class:"num",text:k.nome}))});
   th.appendChild(cab);
   lista.slice(0,S.limite).forEach(function(s){
     var tr=h("tr",{tabindex:"0"},h("td",{class:"num",style:"text-align:left",text:s.sku}),h("td",{class:"nome",title:s.nome||"",text:s.nome||""}),h("td",{text:s.marca||""}));
-    var mono="font-family:var(--mono);font-size:12px";
-    if(!canal)[idAnuncio(s.sku,"mlp"),idAnuncio(s.sku,"mlc"),idAnuncio(s.sku,"amz")].forEach(function(x){tr.appendChild(h("td",{style:mono,text:x||"—"}))});else if(temId)tr.appendChild(h("td",{style:mono,text:idAnuncio(s.sku,canal)||"—"}));
     var ini0=tr.children.length;
     if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}},c=e.c,u=S.ult[s.sku+"|"+k1.id],na=acoesDe(s.sku,k1.id,S.ref).filter(function(a){return a.ini<=S.ref});
       tr.appendChild(h("td",{class:"num"},pct(c.com),e.neg?h("span",{class:"sub",text:"negociada até "+dBR(e.neg.fim).slice(0,5)}):null));
@@ -886,8 +883,8 @@ $("btMais").addEventListener("click",function(){S.limite+=200;rTab()});
 $("btCopiar").addEventListener("click",function(){
   var canal=$("fCanal").value,met=$("fMet").value,k1=canal?CH.filter(function(k){return k.id===canal})[0]:null,bt=$("btCopiar");
   function n(v,p){return v==null?"":(p?(v*100):v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false})}
-  var L=[["SKU","Produto","Marca"].concat(k1?[rotId(canal)]:["MLB Premium","MLB Clássico","ASIN Amazon"]).concat(k1?["Comissão vigente %","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem %"]:CH.map(function(k){return k.nome})).join("\t")];
-  filtrados().forEach(function(s){var r=[s.sku,String(s.nome||"").replace(/\s+/g," "),s.marca||""];if(k1)r.push(idAnuncio(s.sku,canal));else r.push(idAnuncio(s.sku,"mlp"),idAnuncio(s.sku,"mlc"),idAnuncio(s.sku,"amz"));
+  var L=[["SKU","Produto","Marca"].concat(k1?["Comissão vigente %","Preço padrão","Preço mínimo","Preço praticado","Preço à vista","Margem %"]:CH.map(function(k){return k.nome})).join("\t")];
+  filtrados().forEach(function(s){var r=[s.sku,String(s.nome||"").replace(/\s+/g," "),s.marca||""];
     if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}},xa=acaoAtiva(s.sku,k1.id,S.ref);r.push(n(e.c.com,true),n(e.padrao),n(e.min),n(xa?xa.a.preco:e.c.prat),n(xa?xa.b.vista:e.vista),n(xa?xa.b.margem:e.margem,true))}
     else CH.forEach(function(k){var c=s.ch[k.id]||{},xb=(met==="prat"||met==="final"||met==="margem")?acaoAtiva(s.sku,k.id,S.ref):null;r.push(xb?n(met==="prat"?xb.a.preco:met==="final"?xb.b.vista:xb.b.margem,met==="margem"):n(c[met],met==="margem"))});
     L.push(r.join("\t"))});
