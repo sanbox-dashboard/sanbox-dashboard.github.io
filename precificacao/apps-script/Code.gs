@@ -95,8 +95,13 @@ var PLANILHAS = {
   '1sVXUbmE0vAPzSqfFEBoftqWEKT0oD2fOoxz9NHZQ-gI': ['Todos os Produtos'],                            // Peso cubico Com Formula 2.0
   '1d4ORz_TloSJPBq8LZMrbD7YoPZSUFONExKg1heEBFrU': ['tinyerp_produtos', 'tinyerp_estoque_produto'],  // KONDADO - Google Sheets
   '1qXc13_1Om1doX5exy6TCvAJxoRgELjxoTyd-mi_Hf8I': ['Aplicações de Verba'],                          // Verbas
-  '1K5K202hEHvFnVQKDy4TxpODCxEc8eUAajb9wUFAIjUQ': ['Histórico']                                     // DASH SANBOX & CENTRAL MELIPRO (campanhas do Meli)
+  '1K5K202hEHvFnVQKDy4TxpODCxEc8eUAajb9wUFAIjUQ': ['Histórico', 'Guide *']                                   // DASH SANBOX & CENTRAL MELIPRO (campanhas e guide do mês do Meli)
 };
+
+// Uma aba é aceita se está na lista; "Guide *" aceita as abas de guide de cada mês (Guide Dezembro, Guide Janeiro...).
+function abaPermitida_(abas, nome) {
+  return abas.some(function (a) { return a === nome || (a.slice(-1) === '*' && nome.indexOf(a.slice(0, -1)) === 0); });
+}
 
 // Leitura.
 //   ?a=all                      -> tudo o que foi gravado no sistema
@@ -109,7 +114,7 @@ function doGet(e) {
       var abas = PLANILHAS[p.doc];
       if (!abas) return saida_({ erro: 'planilha não permitida' });
       var m = /^'?([^'!]+)'?!([A-Z]{1,3}\d*:[A-Z]{1,3}\d*)$/.exec(String(p.range || ''));
-      if (!m || abas.indexOf(m[1]) < 0) return saida_({ erro: 'aba ou intervalo não permitido' });
+      if (!m || !abaPermitida_(abas, m[1])) return saida_({ erro: 'aba ou intervalo não permitido' });
       var valores = SpreadsheetApp.openById(p.doc).getRange(String(p.range)).getDisplayValues();
       return saida_({ values: valores });
     } catch (erro) {
@@ -124,7 +129,7 @@ function doGet(e) {
       if (!pedidos.length || pedidos.length > 12) return saida_({ erro: 'lote inválido' });
       for (var i = 0; i < pedidos.length; i++) {
         var mm = /^'?([^'!]+)'?!([A-Z]{1,3}\d*:[A-Z]{1,3}\d*)$/.exec(pedidos[i]);
-        if (!mm || abasL.indexOf(mm[1]) < 0) return saida_({ erro: 'aba ou intervalo não permitido' });
+        if (!mm || !abaPermitida_(abasL, mm[1])) return saida_({ erro: 'aba ou intervalo não permitido' });
       }
       var chave = p.doc + '|' + p.ranges;
       if (!p.fresco) {
