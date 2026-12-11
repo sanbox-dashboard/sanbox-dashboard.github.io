@@ -76,7 +76,7 @@ function atualizaCopias() {
   chaves.forEach(function (chave) {
     try {
       var corte = chave.indexOf('|'), doc = chave.slice(0, corte), pedidos = chave.slice(corte + 1).split('|');
-      if (!PLANILHAS[doc]) return;
+      if (!planilhas_()[doc]) return;
       var planilha = abertas[doc] || (abertas[doc] = SpreadsheetApp.openById(doc));
       copiaGravar_(chave, JSON.stringify(pedidos.map(function (r) { return planilha.getRange(r).getDisplayValues(); })));
     } catch (e) {}
@@ -87,9 +87,45 @@ function saida_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// Base própria do sistema: cópia congelada (só valores) das abas da antiga planilha de preços, guardada na planilha de dados.
+// Depois de congelada, o sistema não lê mais a planilha de preços: produtos, preços e comissões vêm daqui e do que é gravado no sistema.
+var ORIGEM_BASE = '1Rnd_ls19XaPbZSqlnSChHApkX1jxiNvN7Cx3VHFeTfY';   // usada uma única vez, por congelaBase_
+var ABAS_BASE = { 'Preços de Vendas': 'base_pv', 'Meli ME1': 'base_me', 'Comissões': 'base_cm' };
+
+// Copia as três abas para a planilha de dados, como texto. Aba que já existe nunca é sobrescrita.
+function congelaBase_() {
+  var ss = aba_().getParent(), origem = null, feitas = [];
+  Object.keys(ABAS_BASE).forEach(function (nome) {
+    var destino = ABAS_BASE[nome];
+    if (ss.getSheetByName(destino)) return;
+    origem = origem || SpreadsheetApp.openById(ORIGEM_BASE);
+    var valores = origem.getSheetByName(nome).getDataRange().getDisplayValues();
+    var velha = ss.getSheetByName(destino + '_tmp');
+    if (velha) ss.deleteSheet(velha);
+    var aba = ss.insertSheet(destino + '_tmp'), lin = valores.length, col = valores[0].length;
+    if (aba.getMaxRows() < lin) aba.insertRowsAfter(aba.getMaxRows(), lin - aba.getMaxRows());
+    if (aba.getMaxColumns() < col) aba.insertColumnsAfter(aba.getMaxColumns(), col - aba.getMaxColumns());
+    if (aba.getMaxRows() > lin) aba.deleteRows(lin + 1, aba.getMaxRows() - lin);
+    aba.getRange(1, 1, lin, aba.getMaxColumns()).setNumberFormat('@');
+    aba.getRange(1, 1, lin, col).setValues(valores);
+    SpreadsheetApp.flush();
+    aba.setName(destino);
+    feitas.push(destino + ' (' + lin + ' linhas)');
+  });
+  return { id: ss.getId(), congeladas: feitas, abas: ss.getSheets().map(function (s) { return s.getName(); }) };
+}
+
+// Lista de leitura em uso: as planilhas abaixo mais a base própria (na planilha de dados do sistema).
+function planilhas_() {
+  var p = {}, k;
+  for (k in PLANILHAS) p[k] = PLANILHAS[k];
+  var id = PropertiesService.getScriptProperties().getProperty('PLANILHA');
+  if (id) p[id] = ['base_pv', 'base_me', 'base_cm'];
+  return p;
+}
+
 // Planilhas e abas que o sistema pode ler por aqui. Nenhuma outra planilha ou aba é aceita.
 var PLANILHAS = {
-  '1Rnd_ls19XaPbZSqlnSChHApkX1jxiNvN7Cx3VHFeTfY': ['Preços de Vendas', 'Meli ME1', 'Comissões'],   // Planilha de Preços - SANBOX
   '1q4DQm2Z0hJGr_FcA5Z7tuMdwkHQUjXUNftH0LyNy5hA': ['Histórico'],                                    // Montagem Negociações Via Varejo
   '1Yyrf-Si0KBe5vNJ0w0NuecEinODww74QulpZ6d4q9ZE': ['Histórico'],                                    // Comissões Negociadas Amazon
   '1sVXUbmE0vAPzSqfFEBoftqWEKT0oD2fOoxz9NHZQ-gI': ['Todos os Produtos'],                            // Peso cubico Com Formula 2.0
@@ -109,9 +145,12 @@ function abaPermitida_(abas, nome) {
 //   ?a=lote&doc=ID&ranges=A1|B1 -> vários intervalos da mesma planilha em um pedido só
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (p.a === 'congelar') {
+    try { return saida_(congelaBase_()); } catch (erroC) { return saida_({ erro: String(erroC) }); }
+  }
   if (p.a === 'ler') {
     try {
-      var abas = PLANILHAS[p.doc];
+      var abas = planilhas_()[p.doc];
       if (!abas) return saida_({ erro: 'planilha não permitida' });
       var m = /^'?([^'!]+)'?!([A-Z]{1,3}\d*:[A-Z]{1,3}\d*)$/.exec(String(p.range || ''));
       if (!m || !abaPermitida_(abas, m[1])) return saida_({ erro: 'aba ou intervalo não permitido' });
@@ -123,7 +162,7 @@ function doGet(e) {
   }
   if (p.a === 'lote') {
     try {
-      var abasL = PLANILHAS[p.doc];
+      var abasL = planilhas_()[p.doc];
       if (!abasL) return saida_({ erro: 'planilha não permitida' });
       var pedidos = String(p.ranges || '').split('|');
       if (!pedidos.length || pedidos.length > 12) return saida_({ erro: 'lote inválido' });

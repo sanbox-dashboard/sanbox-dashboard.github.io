@@ -89,9 +89,9 @@ tbody tr:last-child td{border-bottom:0}
 </header>
 <div class="status">
   <span id="st" class="chip">Exemplo</span>
-  <span id="stTxt" class="muted">Mostrando 1 produto de exemplo até a planilha carregar.</span>
+  <span id="stTxt" class="muted">Mostrando 1 produto de exemplo até os dados carregarem.</span>
   <span class="muted" id="stSync">Alterações são gravadas automaticamente e aparecem para todos em até 20 segundos.</span>
-  <button id="btAtualizar" class="btn" type="button">Atualizar da planilha</button>
+  <button id="btAtualizar" class="btn" type="button">Atualizar dados</button>
   <input id="quem" type="text" placeholder="Seu nome (aparece no histórico)" aria-label="Seu nome, para o histórico" style="font:inherit;font-size:13px;border:1px solid var(--line-strong);border-radius:8px;padding:6px 9px;background:var(--surface);color:var(--ink);width:230px">
 </div>
 <div id="aviso" class="aviso" hidden></div>
@@ -176,7 +176,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
       <select id="cCanal"></select>
     </div>
     <button id="btAlvo" class="btn pri" type="button">Calcular preço para a margem alvo</button>
-    <button id="btReset" class="btn" type="button">Voltar ao preço da planilha</button>
+    <button id="btReset" class="btn" type="button">Voltar ao preço da base</button>
   </div>
   <div class="card">
     <div class="prod">
@@ -220,7 +220,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
       <select id="fMet"><option value="prat">Preço praticado</option><option value="final">Preço à vista</option><option value="padrao">Preço padrão</option><option value="min">Preço mínimo</option><option value="margem">Margem atual</option></select></div>
     <div class="field" style="flex:1 1 220px"><label for="fQ">Filtrar por SKU ou nome</label><input id="fQ" type="search" autocomplete="off"></div>
     <label style="display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:8px"><input id="fAcao" type="checkbox"> Só com ação ativa</label>
-    <label style="display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:8px"><input id="fNovo" type="checkbox"> Só novos (sem linha na planilha de preços)</label>
+    <label style="display:flex;gap:6px;align-items:center;font-size:13px;padding-bottom:8px"><input id="fNovo" type="checkbox"> Só novos (sem linha na base do sistema)</label>
     <button id="btCopiar" class="btn" type="button">Copiar tabela filtrada</button>
   </div>
   <div class="card wrap"><table id="tTab"><thead></thead><tbody></tbody></table></div>
@@ -310,12 +310,12 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
     <span id="parMsg" class="muted" style="font-size:13px;padding-bottom:8px"></span>
   </form>
   <div id="parConteudo" hidden style="display:flex;flex-direction:column;gap:16px">
-  <p class="nota">Ordem que o sistema segue para comissão e PIX/boleto compartilhado de cada anúncio: ajuste feito no SKU, depois negociação vigente na data, depois o que foi editado nesta tabela, e por último a planilha de preços.</p>
+  <p class="nota">Ordem que o sistema segue para comissão e PIX/boleto compartilhado de cada anúncio: ajuste feito no SKU, depois negociação vigente na data, depois o que foi editado nesta tabela, e por último a base do sistema.</p>
   <div class="card wrap">
     <h2 style="font-size:16px;margin-bottom:4px">Comissões e parâmetros por canal</h2>
-    <p class="nota" style="margin-bottom:10px">Os valores vêm da aba Comissões da planilha e podem ser editados aqui. Só o que você alterar passa a valer no lugar da planilha, para todos os SKUs do canal; as células alteradas ficam destacadas. Cada alteração é gravada sozinha ao sair do campo e aparece para os outros usuários em até 20 segundos. Comissão total e Markup padrão são calculados. PIX/boleto em branco segue o que está em cada SKU. A edição fica gravada no sistema e não altera a planilha.</p>
+    <p class="nota" style="margin-bottom:10px">Os valores vêm da base do próprio sistema e podem ser editados aqui. Só o que você alterar passa a valer no lugar da base, para todos os SKUs do canal; as células alteradas ficam destacadas. Cada alteração é gravada sozinha ao sair do campo e aparece para os outros usuários em até 20 segundos. Comissão total e Markup padrão são calculados. PIX/boleto em branco segue o que está em cada SKU. A edição fica gravada no sistema .</p>
     <table id="tPar"><thead></thead><tbody></tbody></table>
-    <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="btPar" class="btn pri" type="button">Salvar alterações</button><button id="btParReset" class="btn" type="button">Voltar tudo para a planilha</button><span id="cfgMsg" class="muted" style="font-size:13px"></span></div>
+    <div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap"><button id="btPar" class="btn pri" type="button">Salvar alterações</button><button id="btParReset" class="btn" type="button">Voltar tudo para a base</button><span id="cfgMsg" class="muted" style="font-size:13px"></span></div>
   </div>
   <div class="card wrap">
     <h2 style="font-size:16px;margin-bottom:8px">SKUs com ajuste próprio</h2>
@@ -323,7 +323,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
   </div>
   <div class="card wrap">
     <h2 style="font-size:16px;margin-bottom:4px">Categoria do Mercado Livre por marca</h2>
-    <p class="nota" style="margin-bottom:10px">A comissão do Meli segue a categoria do produto (Premium / Clássico; no ME1 com os 15% de desconto). O sistema identifica a categoria nesta ordem: definida no SKU (na calculadora), coluna Categoria da planilha de peso cúbico, categoria das planilhas de negociação, e marca definida aqui. Sem categoria, vale a comissão da planilha de preços. Tabela de comissões por categoria: <a href="https://www.koncili.com/blog/categorias-do-mercado-livre/">Koncili</a>.</p>
+    <p class="nota" style="margin-bottom:10px">A comissão do Meli segue a categoria do produto (Premium / Clássico; no ME1 com os 15% de desconto). O sistema identifica a categoria nesta ordem: definida no SKU (na calculadora), coluna Categoria da planilha de peso cúbico, categoria das planilhas de negociação, e marca definida aqui. Sem categoria, vale a comissão da base do sistema. Tabela de comissões por categoria: <a href="https://www.koncili.com/blog/categorias-do-mercado-livre/">Koncili</a>.</p>
     <table id="tCatM"><thead><tr><th>Marca</th><th>Categoria no Meli</th><th class="num">SKUs da marca</th><th class="num">Já com categoria</th></tr></thead><tbody></tbody></table>
   </div>
   <div class="card wrap"><table id="tFontes"><thead><tr><th>Comissão negociada por período</th><th>Planilha</th><th class="num">Linhas lidas</th><th class="num">Anúncios com negociação vigente hoje</th></tr></thead><tbody></tbody></table></div>
@@ -341,8 +341,10 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
 <script>
 (function(){
 "use strict";
-var SID="1Rnd_ls19XaPbZSqlnSChHApkX1jxiNvN7Cx3VHFeTfY";
-var TAB={pv:"'Preços de Vendas'",me:"'Meli ME1'",cm:"'Comissões'"};
+var SID="1GN2n988GHTEYdSsKnj1VHIrGTpB45xvcXN2VMSbfaqM"; // planilha de dados do próprio sistema (abas base_pv, base_me, base_cm)
+// Base própria do sistema: cópia congelada das abas da antiga base do sistema, guardada na planilha de dados do sistema.
+// O sistema não lê mais a base do sistema; o que muda daqui em diante é gravado no próprio sistema.
+var TAB={pv:"'base_pv'",me:"'base_me'",cm:"'base_cm'"};
 var BLOCOS={pv:[[0,41],[42,99],[118,171],[220,245]],me:[[42,103]]};
 var LINHA0=5, LOTE=1000;
 // Fora do claude.ai (por exemplo no GitHub Pages) o sistema precisa de duas configurações, preenchidas pelo dono:
@@ -357,7 +359,7 @@ var KD={sid:"1d4ORz_TloSJPBq8LZMrbD7YoPZSUFONExKg1heEBFrU",titulo:"KONDADO - Goo
 var CATKD={"eletrodomesticos":"Eletrodomésticos","ar e ventilacao":"Eletrodomésticos","eletronicos, audio e video":"Eletrônicos, Áudio e Vídeo","casa moveis e decoracao":"Casa, Móveis e Decoração","casa, moveis e decoracao":"Casa, Móveis e Decoração","informatica":"Informática","celulares e telefones":"Informática","instrumento musicais":"Instrumentos Musicais","instrumentos musicais":"Instrumentos Musicais","esporte, lazer e saude":"Esportes e Fitness","calcados, roupas e bolsas":"Calçados, Roupas e Bolsas","refrigerador industrial":"Indústria e Comércio","industria e comercio":"Indústria e Comércio","automotivo":"Acessórios para Veículos","beleza e cuidado pessoal":"Beleza e Cuidado Pessoal"};
 function catKondado(t){return CATKD[norm(String(t||"").split(">>")[0]).trim()]||null}
 function numK(v){var t=String(v==null?"":v).trim();if(/^-?\d+(\.\d+)?$/.test(t))return Number(t);return num(t)}
-// Planilha de peso cúbico: fretes por SKU (mesmas colunas que a planilha de preços já consulta)
+// Planilha de peso cúbico: fretes por SKU (mesmas colunas que a base do sistema já consulta)
 var ML={sid:"1K5K202hEHvFnVQKDy4TxpODCxEc8eUAajb9wUFAIjUQ",aba:"'Histórico'",titulo:"DASH SANBOX & CENTRAL MELIPRO",faixas:["C2:E","H2:I","K2:N","P2:Q","W2:W","G2:G"]};
 // Guide do mês do Meli: aba "Guide <Mês>" da mesma planilha (categoria, descrição, Premium, Clássico, guide especial)
 var MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
@@ -393,7 +395,7 @@ var CH=[
  {id:"mgl",nome:"Magalu",tab:"pv",kind:"mgl",c:{verba:11,com:12,frete:14,q:16,ads:17,alvo:25,alvoMin:26,padrao:30,min:31,prat:32,ai:34,margem:35,final:38,acr:39,ao:40,reb:36,bm:40,bs:41}},
  {id:"shp",nome:"Shopee",tab:"pv",kind:"bol",c:{verba:220,com:222,frete:223,ads:227,alvo:231,alvoMin:232,padrao:235,min:236,prat:237,bol:239,margem:241,bm:242,bs:243,final:244,acr:245}},
  {id:"amz",nome:"Amazon",tab:"pv",kind:"bol",c:{verba:145,com:147,frete:148,ads:152,alvo:156,alvoMin:157,padrao:160,min:161,prat:162,bol:164,margem:166,bm:167,bs:168,final:169,acr:170}},
- // Carrefour: não lê colunas da planilha de preços; usa as fórmulas da Casas Bahia com a linha "Carrefour" da aba Comissões
+ // Carrefour: não lê colunas da base do sistema; usa as fórmulas da Casas Bahia com a linha "Carrefour" da aba Comissões
  {id:"crf",nome:"Carrefour",tab:null,kind:"bol",comoCb:true,c:{}},
  // TikTok Shop: comissão 6% + taxa por item + Programa de Frete Grátis (6% com teto) + taxa de campanha (Outros custos)
  {id:"tt",nome:"TikTok Shop",tab:null,kind:"bol",tt:true,c:{}}
@@ -662,25 +664,25 @@ function campoAj(k,l,e,campo,ehPct,largura,rotulo){
     gravaAj(k.id,l).then(function(ok){msg.textContent=ok?(v==null?rotulo+" de "+l+" em "+k.nome+" voltou ao valor padrão.":rotulo+" de "+l+" em "+k.nome+" gravado; fica valendo até a próxima alteração."):"Não foi possível gravar "+rotulo+" de "+l+"; o valor vale só nesta tela até recarregar.";
       if(ok&&Math.abs(nz(de)-nz(para))>(ehPct?1e-9:0.005))registra([{sku:l,ch:k.id,campo:campo,de:de,para:para}]);
       var sp=inp.parentNode&&inp.parentNode.querySelector(".sub"),ef=efetivo(S.sel,k,l,S.ref);
-      if(sp&&ef&&/^(bm|bs|fr|ac)$/.test(campo))sp.parentNode.classList.toggle("edt",v!=null),sp.textContent=v!=null?"editado":campo==="ac"?"da planilha":campo==="fr"?(ef.fonteFrete==="pc"?"peso cúbico":"da planilha"):(ef.fontePix==="neg"?"negociado":ef.fontePix==="padrao"?"do canal":"da planilha");
+      if(sp&&ef&&/^(bm|bs|fr|ac)$/.test(campo))sp.parentNode.classList.toggle("edt",v!=null),sp.textContent=v!=null?"editado":campo==="ac"?"da base":campo==="fr"?(ef.fonteFrete==="pc"?"peso cúbico":"da base"):(ef.fontePix==="neg"?"negociado":ef.fontePix==="padrao"?"do canal":"da base");
       if(v==null&&document.activeElement!==inp)inp.value=mostra(valorCampo(ef,campo));refresca(id)});
   });
   return inp;
 }
 function celFrete(k,l,e){
   if(!e)return h("td",{class:"num",text:"—"});
-  var ed=e.fonteFrete==="sku",de=ed?"editado":e.fonteFrete==="pc"?"peso cúbico":"da planilha";
+  var ed=e.fonteFrete==="sku",de=ed?"editado":e.fonteFrete==="pc"?"peso cúbico":"da base";
   if(k.kind!=="ml")return h("td",{class:"num"+(ed?" edt":"")},fmt(e.c.frete),h("span",{class:"sub",text:de}));
   return h("td",{class:"num pix"+(ed?" edt":"")},campoAj(k,l,e,"fr",false,74,"Frete"),h("span",{class:"sub",text:de}));
 }
 function temAcr(k){return k.id!=="mlp"&&k.id!=="mlc"}
 function celAcr(k,l,e){
   if(!e||!temAcr(k))return h("td",{class:"num simcol muted",title:temAcr(k)?"":"Acréscimo de frete só existe no ME1",text:"—"});
-  return h("td",{class:"num pix simcol"+(e.aj&&e.aj.ac!=null?" edt":"")},campoAj(k,l,e,"ac",false,74,"Acréscimo de frete"),h("span",{class:"sub",text:e.aj&&e.aj.ac!=null?"editado":"da planilha"}));
+  return h("td",{class:"num pix simcol"+(e.aj&&e.aj.ac!=null?" edt":"")},campoAj(k,l,e,"ac",false,74,"Acréscimo de frete"),h("span",{class:"sub",text:e.aj&&e.aj.ac!=null?"editado":"da base"}));
 }
 function celPix(k,l,e,campo){
   if(!e)return h("td",{class:"num",text:"—"});
-  var doSku=e.aj&&e.aj[campo]!=null,fp=e.fontePix==="sku"?e.fonteBase:e.fontePix,fonte=doSku?"editado":fp==="neg"?"negociado":fp==="padrao"?"do canal":"da planilha";
+  var doSku=e.aj&&e.aj[campo]!=null,fp=e.fontePix==="sku"?e.fonteBase:e.fontePix,fonte=doSku?"editado":fp==="neg"?"negociado":fp==="padrao"?"do canal":"da base";
   return h("td",{class:"num pix"+(doSku?" edt":"")},campoAj(k,l,e,campo,true,62,campo==="bm"?"PIX/boleto canal":"PIX/boleto Sanbox"),h("span",{class:"muted",text:" %"}),h("span",{class:"sub",text:fonte}));
 }
 // Grava no sistema o ajuste que está na memória para este anúncio (ou apaga, se ficou vazio)
@@ -723,12 +725,12 @@ function selecionar(s){S.sel=s;S.sim={};$("q").value="";$("sug").hidden=true;rCa
 function rCalc(){
   if(S.acaoF&&S.acaoF.sku!==S.sel.sku){S.acaoF=null;rAcaoBox()}
   var s=S.sel,ref=S.ref,sI=comImpostos(s);$("pSku").textContent=s.sku;
-  if(s.novo)$("pSku").appendChild(h("span",{class:"pill warn",style:"margin-left:8px",text:"Novo: ainda sem linha na planilha de preços"}));
+  if(s.novo)$("pSku").appendChild(h("span",{class:"pill warn",style:"margin-left:8px",text:"Novo: ainda sem linha na base do sistema"}));
   var es=S.est[s.sku];$("pNome").textContent=s.nome||"";$("pMarca").textContent=s.marca||"";
   if($("ref").value!==ref)$("ref").value=ref;
   var kv=$("pKv");limpa(kv);
-  [["Preço de compra"+(s.novo||s._custoKd?" (Kondado)":""),fmt(s.compra)+(s._custoKd&&s.compraPl!=null?" · planilha "+fmt(s.compraPl):"")],["Estoque disponível",es?String(Math.round((es.saldo-es.res)*100)/100).replace(".",",")+(es.res?" ("+String(es.res).replace(".",",")+" reservado)":""):"—"],["Desconto de compra",pct(nz(s.desc))],["Custo líquido de PIS/Cofins",fmt(sI.G)],["DIFAL + ICMS",pct(sI.I)],["PIS/Cofins",pct(sI.J)]].forEach(function(p){kv.appendChild(h("div",null,h("span",{text:p[0]}),h("strong",{text:p[1]})))});
-  var ct=catDe(s),sel=h("select",{id:"catSel",style:"font:inherit;font-size:13px;max-width:230px;border:1px solid var(--line-strong);border-radius:6px;padding:4px 6px;background:var(--surface);color:var(--ink)"},h("option",{value:"",text:"Sem categoria (usa a planilha)"}));
+  [["Preço de compra"+(s.novo||s._custoKd?" (Kondado)":""),fmt(s.compra)+(s._custoKd&&s.compraPl!=null?" · base "+fmt(s.compraPl):"")],["Estoque disponível",es?String(Math.round((es.saldo-es.res)*100)/100).replace(".",",")+(es.res?" ("+String(es.res).replace(".",",")+" reservado)":""):"—"],["Desconto de compra",pct(nz(s.desc))],["Custo líquido de PIS/Cofins",fmt(sI.G)],["DIFAL + ICMS",pct(sI.I)],["PIS/Cofins",pct(sI.J)]].forEach(function(p){kv.appendChild(h("div",null,h("span",{text:p[0]}),h("strong",{text:p[1]})))});
+  var ct=catDe(s),sel=h("select",{id:"catSel",style:"font:inherit;font-size:13px;max-width:230px;border:1px solid var(--line-strong);border-radius:6px;padding:4px 6px;background:var(--surface);color:var(--ink)"},h("option",{value:"",text:"Sem categoria (usa a base)"}));
   Object.keys(CAT).forEach(function(c){sel.appendChild(h("option",{value:c,text:c+" · "+pctOut(CAT[c][1])+"% / "+pctOut(CAT[c][0])+"%"}))});sel.value=ct?ct.nome:"";
   sel.addEventListener("change",function(){salvaCat(s.sku,sel.value)});
   var bm2=h("button",{type:"button",class:"mini",text:"Usar para toda a marca"});bm2.addEventListener("click",function(){if(s.marca)salvaCatMarca(s.marca,sel.value)});
@@ -759,7 +761,7 @@ function rCalc(){
       var bAc=h("button",{type:"button",class:"mini",style:"margin-top:4px",title:"Calcular um preço de ação (oferta relâmpago, campanha) sem mexer no preço praticado e gravar com a base de cálculo",text:"Calcular ação"});bAc.addEventListener("click",function(){S.acaoF={ch:k.id,l:l,sku:S.sel.sku};rAcaoBox();try{$("acaoBox").scrollIntoView({behavior:"smooth",block:"center"})}catch(x){}});tdC.appendChild(h("span",{class:"sub"},bAc))}
     var xc=e?acaoAtiva(l,k.id,ref):null,tdReb=h("td",{class:"num"}),tdCamp=h("td",{class:"num simcol"});
     if(xc&&xc.reb>0){tdReb.appendChild(document.createTextNode(pct(xc.reb)));if(xc.rebV>0)tdReb.appendChild(h("span",{class:"sub",text:fmt(xc.rebV)+" da campanha"}))}
-    else if(e&&nz(c.reb)>0){tdReb.appendChild(document.createTextNode(pct(c.reb)));tdReb.appendChild(h("span",{class:"sub",text:e.aj&&e.aj.rb!=null?"só este SKU":"da planilha"}))}else tdReb.textContent="—";
+    else if(e&&nz(c.reb)>0){tdReb.appendChild(document.createTextNode(pct(c.reb)));tdReb.appendChild(h("span",{class:"sub",text:e.aj&&e.aj.rb!=null?"só este SKU":"da base"}))}else tdReb.textContent="—";
     if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:96px;white-space:normal;margin-left:auto",text:((xc.meli||xc.neg)?"":"Ação ")+xc.a.nome+" · até "+dBR(xc.a.fim).slice(0,5)}));
       if(xc.b&&xc.b.margem!=null)tdCamp.appendChild(h("span",{class:"sub"},pilMargem(xc.b.margem,{mMin:xc.b.mMin})))}else tdCamp.textContent="—";
     tb.appendChild(h("tr",null,tdC,tdCom,tdReb,celFrete(k,l,e),celVerba(e,c),
@@ -799,8 +801,8 @@ function rCalc(){
 function atualizaLinha(id){
   var L=linhasCalc[id],e=L.e,c=e?e.c:{},P=c.prat,tp=tipoX(L.k),fin=e?e.fin:null;
   limpa(L.prat);L.prat.appendChild(document.createTextNode(P>0?fmt(P):"—"));
-  if(e&&e.aj&&e.aj.pp!=null)L.prat.appendChild(h("span",{class:"sub",text:e.pratPl!=null?"planilha "+fmt(e.pratPl):"definido aqui"}));
-  else if(e&&e.pratDe)L.prat.title=(e.pratDe==="neg"?"Preço negociado em vigor":"Preço da campanha em vigor")+(e.pratPl!=null?" · planilha "+fmt(e.pratPl):"");
+  if(e&&e.aj&&e.aj.pp!=null)L.prat.appendChild(h("span",{class:"sub",text:e.pratPl!=null?"base "+fmt(e.pratPl):"definido aqui"}));
+  else if(e&&e.pratDe)L.prat.title=(e.pratDe==="neg"?"Preço negociado em vigor":"Preço da campanha em vigor")+(e.pratPl!=null?" · base "+fmt(e.pratPl):"");
   if(L.k.id==="crf"&&L.com&&e){var Pc=P>0?P:e.padrao,vx=L.com.querySelector(".fxp");if(vx)L.com.removeChild(vx);
     if(fixoPed(L.k,Pc))L.com.appendChild(h("span",{class:"sub fxp",title:"Pedido com valor de venda abaixo de 500,00 paga 4,00 fixos no Carrefour",text:"+ 4,00 por pedido"}))}
   // TikTok Shop: uma comissão única, com tudo somado sobre o preço (comissão + taxa por item + frete grátis + campanha)
@@ -840,10 +842,10 @@ $("btAlvo").addEventListener("click",async function(){
   registra(reg);msg.textContent="Preço praticado de "+reg.length+" canais ajustado para margem de "+pct(m)+" e gravado.";rCalc();
 });
 $("btReset").addEventListener("click",async function(){
-  var ids=Object.keys(linhasCalc),reg=[],msg=$("calcMsg");msg.textContent="Voltando ao preço da planilha…";
+  var ids=Object.keys(linhasCalc),reg=[],msg=$("calcMsg");msg.textContent="Voltando ao preço da base…";
   for(var i=0;i<ids.length;i++){var L=linhasCalc[ids[i]],a=S.aj[chaveAj(L.k.id,L.l)];if(!a)continue;
     for(var j=0;j<3;j++){var c=["pp","rb","vb"][j];if(a[c]!=null){var r=await defineCampo(L.k,L.l,c,null);if(r)reg.push(r)}}}
-  registra(reg);msg.textContent=reg.length?"Preço praticado, rebate e verba deste SKU voltaram ao que vem da planilha.":"Este SKU já está com os valores da planilha.";rCalc();
+  registra(reg);msg.textContent=reg.length?"Preço praticado, rebate e verba deste SKU voltaram ao que vem da base.":"Este SKU já está com os valores da base.";rCalc();
 });
 $("cCanal").addEventListener("change",function(){rCalc();quebraTitulos()});
 $("ref").addEventListener("change",function(){S.ref=$("ref").value||hojeISO();S.sim={};rCalc();rota()});
@@ -957,7 +959,7 @@ $("btCopiar").addEventListener("click",function(){
 function prevAcao(){
   var sku=$("aSku").value.trim().toUpperCase(),ch=$("aCanal").value,P=num($("aPreco").value),p=sku?produtoDe(sku):null,el=$("aPrev");
   if(!sku||!ch||P==null){el.textContent="Preencha SKU, canal e preço para ver a margem da ação antes de gravar. Margem abaixo da mínima é gravada com aviso.";return null}
-  if(!p){el.textContent="SKU "+sku+" não está na planilha de preços"+(S.vivo?".":" (a planilha ainda não carregou).");return null}
+  if(!p){el.textContent="SKU "+sku+" não está na base do sistema"+(S.vivo?".":" (a planilha ainda não carregou).");return null}
   var av=avalia({sku:sku,ch:ch,preco:P,ini:$("aIni").value||S.ref,fim:$("aFim").value||S.ref},hojeISO());
   if(!av){el.textContent=p.nome+": sem cadastro neste canal.";return p}
   limpa(el);el.appendChild(document.createTextNode(p.nome+" · comissão no período "+pct(av.e.c.com)+(av.e.neg?" (negociada)":"")+" · mínimo "+fmt(av.e.min)+" · padrão "+fmt(av.e.padrao)+" · margem da ação "+pct(av.m)+" "));
@@ -1086,7 +1088,7 @@ function rAcoes(){
     if(b&&b.mVista!=null&&b.margem!=null&&Math.abs(b.mVista-b.margem)>0.00005)tdM.appendChild(h("span",{class:"sub",text:"à vista "+pct(b.mVista)}));
     if(b&&tp==="reb"&&b.reb>0)tdF.appendChild(h("span",{class:"sub",text:"rebate "+pct(b.reb)}));if(b&&tp==="verba"&&b.vb>0)tdF.appendChild(h("span",{class:"sub",text:"verba "+fmt(b.vb)}));
     tb.appendChild(h("tr",null,h("td",{class:"canal"},a.nome,a.obs?h("span",{class:"sub",text:a.obs}):null,h("span",{class:"sub",text:gravada?"base gravada em "+new Date(a.t).toLocaleDateString("pt-BR")+(a.por?" por "+a.por:""):"base de hoje (ação gravada sem base)"})),
-      h("td",{title:p?p.nome:""},a.sku,subId(a.sku,a.ch),h("span",{class:"sub",style:"max-width:220px;white-space:normal",text:p?p.nome:"Fora da planilha de preços"})),h("td",{text:k?k.nome:a.ch}),h("td",null,dBR(a.ini),h("span",{class:"sub",text:"a "+dBR(a.fim)})),
+      h("td",{title:p?p.nome:""},a.sku,subId(a.sku,a.ch),h("span",{class:"sub",style:"max-width:220px;white-space:normal",text:p?p.nome:"Fora da base do sistema"})),h("td",{text:k?k.nome:a.ch}),h("td",null,dBR(a.ini),h("span",{class:"sub",text:"a "+dBR(a.fim)})),
       n(b?pct(b.com):"—"),n(b?fmt(b.frete):"—"),n(b?pct(b.verba):"—"),n(b?fmt(b.padrao):"—"),n(b?fmt(b.min):"—"),h("td",{class:"num"},h("strong",{text:fmt(a.preco)})),tdF,n(b?pct(b.bm):"—"),n(b?pct(b.bs):"—"),n(b?fmt(b.vista):"—"),tdM,
       n(!b?"—":tp==="reb"?pct(b.reb):tp==="verba"?fmt(b.vb):pct(b.com)),n(b&&k&&temAcr(k)?fmt(b.acr):"—"),tdS,tdB))});
   if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"19",class:"muted",text:S.acoesMsg||"Nenhuma ação nesta seleção."})));
@@ -1166,7 +1168,7 @@ $("fNova").addEventListener("submit",async function(ev){
   ev.preventDefault();var el=$("aPrev"),sku=$("aSku").value.trim().toUpperCase(),ch=$("aCanal").value,nome=$("aNome").value.trim(),P=num($("aPreco").value),ini=$("aIni").value,fim=$("aFim").value;
   if(!sku||!ch||!nome||!(P>0)||!ini||!fim){el.textContent="Preencha SKU, canal, nome, preço, início e fim.";return}
   if(fim<ini){el.textContent="A data de fim é anterior ao início.";return}
-  if(!produtoDe(sku)){el.textContent="SKU "+sku+" não está na planilha de preços; confira o código antes de gravar.";return}
+  if(!produtoDe(sku)){el.textContent="SKU "+sku+" não está na base do sistema; confira o código antes de gravar.";return}
   var db=await pegaDb();if(!db){el.textContent="O cadastro de ações não está disponível nesta visualização.";return}
   var a={id:"a"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),nome:nome,ch:ch,sku:sku,preco:Math.round(P*100)/100,ini:ini,fim:fim,obs:$("aObs").value.trim(),t:Date.now(),del:false},bt=$("btGravar");
   bt.disabled=true;
@@ -1214,7 +1216,7 @@ function rCfg(){
     S.par.slice(1).forEach(function(r){var nome=chaveLinha(r);if(!nome)return;var sh=linhaPar(nome)||{},ed=S.ed[nome]||{};
       var C=ed.c!=null?ed.c:sh.c,D=ed.d!=null?ed.d:sh.d,tr=h("tr",{"data-l":nome},h("td",{class:"canal",text:String(r[0]).trim()}),h("td",{class:"num",text:C==null&&sh.b==null?"":fmtCel(totalDe(sh,C,D),1)+"%"}));
       COLS.forEach(function(cl){var v=ed[cl[0]]!=null?ed[cl[0]]:sh[cl[0]],inp=h("input",{type:"text",inputmode:"decimal","data-c":cl[0],value:fmtCel(v,cl[2]),"aria-label":cl[0]+" "+nome});
-        if(ed[cl[0]]!=null){inp.className="edt";inp.title="Planilha: "+(sh[cl[0]]==null?"em branco":fmtCel(sh[cl[0]],cl[2]))}
+        if(ed[cl[0]]!=null){inp.className="edt";inp.title="Base: "+(sh[cl[0]]==null?"em branco":fmtCel(sh[cl[0]],cl[2]))}
         if(cl[1]<0)inp.placeholder="por SKU";tr.appendChild(h("td",{class:"num"},inp,cl[2]?h("span",{class:"muted",text:" %"}):h("span",{class:"muted",style:"visibility:hidden",text:" %"})))});
       // Markup padrão, como na planilha: 100 / (100 - (comissão total + impostos + margem padrão)). Calculado, não editável
       var tot=C==null&&sh.b==null?null:totalDe(sh,C,D),alvoM=ed.e!=null?ed.e:sh.e,ehTT=nome===LINHA.tt,den=tot==null||alvoM==null?null:100-((tot+taxas+(ehTT?TT.sfp:0))*100+alvoM);
@@ -1249,7 +1251,7 @@ $("btPar").addEventListener("click",function(){
   var novo={},ruim=null;
   Array.prototype.forEach.call($("tPar").tBodies[0].rows,function(tr){var nome=tr.getAttribute("data-l");if(!nome)return;var sh=linhaPar(nome)||{},o={},tem=false;
     Array.prototype.forEach.call(tr.querySelectorAll("input"),function(inp){var c=inp.getAttribute("data-c"),ehPct=c!=="e"&&c!=="f",t=String(inp.value).trim(),v=t?(ehPct?pctIn(t):num(t)):null;
-      if(t&&(v==null||v<0||(ehPct?v>=1:v>=100))){ruim=nome+" ("+t+")";return}
+      if(t&&(v==null||v<0||(ehPct?(c==="i"?v>1+1e-9:v>=1):v>=100))){ruim=nome+" ("+t+")";return}
       if(v!=null&&(sh[c]==null||Math.abs(v-sh[c])>1e-9)){o[c]=v;tem=true}});
     if(tem)novo[nome]=o});
   var imp={};Array.prototype.forEach.call($("tImp").tBodies[0].querySelectorAll("input"),function(inp){var nome=inp.getAttribute("data-l"),t=String(inp.value).trim(),v=t?pctIn(t):null,pl=null;
@@ -1259,7 +1261,7 @@ $("btPar").addEventListener("click",function(){
   if(ruim){$("cfgMsg").textContent=$("impMsg").textContent="Valor inválido em "+ruim+"; nada foi salvo.";return}
   gravaPar(novo,"Alterações salvas",imp);
 });
-$("btParReset").addEventListener("click",function(){var b=$("btParReset");if(!b.getAttribute("data-ok")){b.setAttribute("data-ok","1");b.textContent="Confirmar: apagar todas as edições";return}b.removeAttribute("data-ok");b.textContent="Voltar tudo para a planilha";gravaPar({},"Edições apagadas; valendo a planilha desde",{})});
+$("btParReset").addEventListener("click",function(){var b=$("btParReset");if(!b.getAttribute("data-ok")){b.setAttribute("data-ok","1");b.textContent="Confirmar: apagar todas as edições";return}b.removeAttribute("data-ok");b.textContent="Voltar tudo para a base";gravaPar({},"Edições apagadas; valendo a base desde",{})});
 function hsh(str){var h1=0xdeadbeef^7,h2=0x41c6ce57^7;for(var i=0;i<str.length;i++){var ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
 function destrava(){$("parTrava").hidden=S.parOk;$("parConteudo").hidden=!S.parOk}
 try{if(sessionStorage.getItem("parOk")==="1")S.parOk=true}catch(e){}
@@ -1293,7 +1295,7 @@ function celVerba(e,c){
   var td=h("td",{class:"num",text:pct(c.verba)});if(!e||e.fonteVerba!=="verbas")return td;
   (e.verbas||[]).forEach(function(v){td.appendChild(h("span",{class:"sub",title:v.forn+(v.nd?" · "+v.nd:"")+(v.obs?" · "+v.obs:""),text:(v.id||"verba")+(v.canais===null?" · todos":"")+(v.qtd>0?" · "+nz(v.vendas)+"/"+v.qtd+" un":"")}))});
   if(e.verbaDup)td.appendChild(h("span",{class:"sub"},h("span",{class:"pill bad",text:"geral + canal"})));
-  if(!(e.verbas||[]).length&&e.verbaPl>0)td.appendChild(h("span",{class:"sub",text:"planilha de preços "+pct(e.verbaPl)}));
+  if(!(e.verbas||[]).length&&e.verbaPl>0)td.appendChild(h("span",{class:"sub",text:"base do sistema "+pct(e.verbaPl)}));
   return td;
 }
 /* ---------- rascunho de preços (produto que ainda não existe) ---------- */
@@ -1386,7 +1388,7 @@ function rRascs(){
 /* ---------- verbas (espelho da planilha) ---------- */
 function rVerbas(){
   var tb=$("tVerba").tBodies[0],st=$("vSit").value,ca=$("vCanal").value,q=norm($("vQ").value.trim());limpa(tb);
-  if(S.vbInfo&&S.vbInfo.erro){tb.appendChild(h("tr",null,h("td",{colspan:"16",class:"muted",text:"Não foi possível ler a planilha de verbas agora. A calculadora segue com a verba da planilha de preços."})));return}
+  if(S.vbInfo&&S.vbInfo.erro){tb.appendChild(h("tr",null,h("td",{colspan:"16",class:"muted",text:"Não foi possível ler a planilha de verbas agora. A calculadora segue com a verba da base do sistema."})));return}
   var ids={ml:["mlp","mlc","me1p","me1c"],cb:["cb"],mgl:["mgl"],shp:["shp"],amz:["amz"],crf:["crf"],tt:["tt"]},rot={ativa:["good","Ativa"],encerrada:["","Encerrada"],qtd:["warn","Quantidade atingida"],futura:["","Ainda não começou"]};
   var l=S.verbas.filter(function(v){var s=sitVerba(v,S.ref);
     if(st==="ativa"&&s!=="ativa")return false;if(st==="fim"&&s!=="encerrada"&&s!=="qtd")return false;
@@ -1406,7 +1408,7 @@ function rHist(){
   var l=S.mud.filter(function(m){return (!ma||m.marca===ma)&&(!ca||m.ch===ca)&&(!q||norm(m.sku+" "+m.nome+" "+m.campo+" "+m.q).indexOf(q)>=0)}).slice(0,500);
   l.forEach(function(m){var ehP=!!EHPCT[m.campo]||/%$/.test(m.campo),f=function(v){return v==null?"—":ehP?pct(v):fmt(v)},v=(!ehP&&m.de>0&&m.para!=null)?(m.para-m.de)/m.de:null;
     tb.appendChild(h("tr",null,h("td",{text:new Date(m.t).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}),h("td",{class:"num",style:"text-align:left"},m.sku||"—",m.sku&&m.ch?subId(m.sku,m.ch):null),h("td",{text:m.nome||""}),h("td",{text:m.marca||""}),h("td",{text:m.canal||""}),
-      h("td",{text:m.campo==="planilha"?"Preço praticado (planilha)":ROT[m.campo]||m.campo}),h("td",{class:"num",text:f(m.de)}),h("td",{class:"num",text:f(m.para)}),h("td",{class:"num"},v==null?"—":h("span",{class:"pill "+(v<0?"bad":"good"),text:(v>0?"+":"")+pct(v)})),h("td",{text:m.q||""})))});
+      h("td",{text:m.campo==="planilha"?"Preço praticado (base)":ROT[m.campo]||m.campo}),h("td",{class:"num",text:f(m.de)}),h("td",{class:"num",text:f(m.para)}),h("td",{class:"num"},v==null?"—":h("span",{class:"pill "+(v<0?"bad":"good"),text:(v>0?"+":"")+pct(v)})),h("td",{text:m.q||""})))});
   if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"10",class:"muted",text:S.histMsg||"Nenhuma alteração registrada ainda."})));
 }
 ["hMarca","hCanal"].forEach(function(id){$(id).addEventListener("change",rHist)});$("hQ").addEventListener("input",rHist);
@@ -1453,24 +1455,24 @@ function rPar(){
   tf.appendChild(h("tr",null,h("td",{class:"canal",text:"Fretes (Meli, Casas Bahia, Amazon)"}),h("td",null,h("a",{href:"https://docs.google.com/spreadsheets/d/"+PC.sid+"/edit",text:PC.titulo+", aba Todos os Produtos"})),h("td",{class:"num",text:S.pcInfo?(S.pcInfo.erro?"não lida":String(S.pcInfo.n)):"—"}),h("td",{class:"num",text:"—"})));
   rCfg();
   (S.imp||[]).forEach(function(r){if(!r||!String(r[0]||"").trim())return;var nome=chaveLinha(r),pl=num(r[1]),ed=S.edImp[nome],inp=h("input",{type:"text",inputmode:"decimal","data-l":nome,value:fmtCel(ed!=null?ed:pl,1),"aria-label":nome});
-    if(ed!=null){inp.className="edt";inp.title="Planilha: "+(pl==null?"em branco":fmtCel(pl,1)+"%")}
+    if(ed!=null){inp.className="edt";inp.title="Base: "+(pl==null?"em branco":fmtCel(pl,1)+"%")}
     ti.appendChild(h("tr",null,h("td",{class:"canal",text:String(r[0]).trim()}),h("td",{class:"num"},inp,h("span",{class:"muted",text:" %"}))))});
 }
 
 /* ---------- leitura ao vivo ---------- */
 function msgErro(e){
   var c=e&&e.code,srv="Google Sheets";
-  if(c==="needs_reauth")return "A conexão com o "+srv+" expirou. Reconecte em claude.ai, Configurações, Conectores, e clique em Atualizar da planilha.";
+  if(c==="needs_reauth")return "A conexão com o "+srv+" expirou. Reconecte em claude.ai, Configurações, Conectores, e clique em Atualizar dados.";
   if(c==="server_not_connected"||c==="selection_required")return "O conector "+srv+" não está ativo para este usuário. Adicione-o em claude.ai, Configurações, Conectores.";
-  if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required"||c==="blocked_by_policy")return "Esta página não recebeu permissão para ler o "+srv+". Clique em Atualizar da planilha e autorize a leitura.";
+  if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required"||c==="blocked_by_policy")return "Esta página não recebeu permissão para ler o "+srv+". Clique em Atualizar dados e autorize a leitura.";
   if(c==="not_granted"||c==="capability_disabled"||c==="capability_removed"||c==="held_export")return "A leitura ao vivo não está disponível nesta visualização. Abra a página dentro do claude.ai.";
-  if(c==="tool_error")return "O Google Sheets recusou a leitura: "+((e&&e.message)||"erro")+". Confira se você tem acesso à Planilha de Preços - SANBOX.";
-  if(c==="sem_link")return "O Google recusou a leitura da planilha "+(NOMES[e.sid]||e.sid)+". Fora do claude.ai ela precisa estar compartilhada como \"qualquer pessoa com o link: leitor\". Depois de compartilhar, clique em Atualizar da planilha.";
-  if(c==="rede"||c==="api")return "Não foi possível falar com o Google Sheets agora"+(e.message?" ("+e.message+")":"")+". Tente Atualizar da planilha em instantes.";
+  if(c==="tool_error")return "O Google Sheets recusou a leitura: "+((e&&e.message)||"erro")+". Confira se você tem acesso à planilha de dados do sistema.";
+  if(c==="sem_link")return "O Google recusou a leitura da planilha "+(NOMES[e.sid]||e.sid)+". Fora do claude.ai ela precisa estar compartilhada como \"qualquer pessoa com o link: leitor\". Depois de compartilhar, clique em Atualizar dados.";
+  if(c==="rede"||c==="api")return "Não foi possível falar com o Google Sheets agora"+(e.message?" ("+e.message+")":"")+". Tente Atualizar dados em instantes.";
   if(c==="formato")return "A resposta do Google Sheets veio em um formato inesperado; nada foi carregado.";
-  return "Não foi possível ler a planilha agora ("+(c||"erro")+"). Tente Atualizar da planilha em instantes.";
+  return "Não foi possível ler a planilha agora ("+(c||"erro")+"). Tente Atualizar dados em instantes.";
 }
-var NOMES={};NOMES[SID]="Planilha de Preços - SANBOX";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NOMES[ML.sid]=ML.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
+var NOMES={};NOMES[SID]="Precificação Sanbox — dados do sistema";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NOMES[ML.sid]=ML.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var carregando=false;
 // refresh: lê direto das planilhas (sem a cópia rápida). quieto: atualização em segundo plano, sem trocar o aviso do topo
@@ -1511,7 +1513,7 @@ async function carregar(refresh,quieto){
       try{var v=await gv(TAB[tab]+"!"+col(c0)+s+":"+col(c1)+e);
         for(var i=0;i<v.length;i++){var row=grid[s-LINHA0+i]||(grid[s-LINHA0+i]=[]),src=v[i]||[];for(var j=0;j<src.length;j++)row[c0+j]=src[j]}}
       catch(err){if(err&&err.code==="response_too_large"&&e>s){var m=Math.floor((s+e)/2);total++;await faixa(tab,c0,c1,s,m,grid);await faixa(tab,c0,c1,m+1,e,grid);return}throw err}
-      feitos++;st("load","Lendo planilha",feitos+" de "+total+" blocos");
+      feitos++;st("load","Lendo dados",feitos+" de "+total+" blocos");
     }
     if(viaApi&&CFG.backend){st("load","Lendo planilhas","Buscando os produtos, leva alguns segundos…");
       // dispara já tudo o que não depende da lista de SKUs; as leituras abaixo reaproveitam estes pedidos
@@ -1560,12 +1562,12 @@ async function carregar(refresh,quieto){
     status("ok","Ao vivo",skus.length+" produtos"+(S.kdInfo&&S.kdInfo.novos?" ("+S.kdInfo.novos+" só no Kondado)":"")+(copiaDe&&Date.now()-copiaDe>120000?" · dados das "+new Date(copiaDe).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+", atualizando em segundo plano…":" · lido às "+new Date(copiaDe||Date.now()).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})));
     preencheFiltros();rCalc();rTab();rPar();
     historico();
-    // fretes da planilha de peso cúbico (se falhar, segue o frete da planilha de preços)
+    // fretes da planilha de peso cúbico (se falhar, segue o frete da base do sistema)
     try{var pA=await gv(PC.aba+"!A2:A",PC.sid),pJ=await gv(PC.aba+"!J2:J",PC.sid),pO=await gv(PC.aba+"!O2:O",PC.sid),pVW=await gv(PC.aba+"!V2:W",PC.sid),pc={},nPc=0;
       pA.forEach(function(r,i){var sk=String((r&&r[0])||"").trim().toUpperCase();if(!sk||pc[sk])return;var vw=pVW[i]||[];pc[sk]={ml:num((pJ[i]||[])[0]),amz:num((pO[i]||[])[0]),cb:num(vw[1]),cat:String(vw[0]||"").trim()};nPc++});
       if(!nPc)throw {code:"formato"};S.pc=pc;S.pcInfo={n:nPc}}
     catch(e){S.pcInfo={erro:true};falhas.push("os fretes da planilha de peso cúbico")}
-    // verbas: aplicações da planilha de verbas (se falhar, segue a verba da planilha de preços)
+    // verbas: aplicações da planilha de verbas (se falhar, segue a verba da base do sistema)
     try{var vL=await gv(VB.aba+"!A2:O",VB.sid),vb=[];
       vL.forEach(function(r){r=r||[];var sk=String(r[5]||"").trim();if(!sk)return;var di=dmy(r[0]),de=dmy(r[9]);
         vb.push({r:r,ini:di?di.d:null,id:String(r[1]||"").trim(),forn:String(r[2]||"").trim(),nd:String(r[3]||"").trim(),canalTxt:String(r[4]||"").trim(),canais:canaisVerba(r[4]),sku:sk,skuU:sk.toUpperCase(),qtd:nz(num(r[7])),vendas:num(r[8]),enc:de?de.d:null,pct:nz(num(/%/.test(String(r[11]||""))?r[11]:String(r[11]||"")+"%")),obs:String(r[14]||"").trim()})});
@@ -1608,11 +1610,11 @@ async function carregar(refresh,quieto){
       }catch(e){S.negInfo[g.ch]={erro:true};falhas.push("a comissão negociada de "+g.nome)}
     }
     S.negCat=negCat;
-    if(falhas.length)aviso("Não foi possível ler agora: "+falhas.join("; ")+"."+(viaApi&&!CFG.backend?" Fora do claude.ai, cada planilha precisa estar compartilhada como \"qualquer pessoa com o link: leitor\".":"")+" Nesses pontos o sistema está usando o que vem da planilha de preços. Confira se você tem acesso às planilhas e clique em Atualizar da planilha.");
+    if(falhas.length)aviso("Não foi possível ler agora: "+falhas.join("; ")+"."+(viaApi&&!CFG.backend?" Fora do claude.ai, cada planilha precisa estar compartilhada como \"qualquer pessoa com o link: leitor\".":"")+" Nesses pontos o sistema está usando o que vem da base do sistema. Confira se você tem acesso às planilhas e clique em Atualizar dados.");
     rCalc();rPar();if((location.hash||"")==="#tabela")rTab();if((location.hash||"")==="#acoes")rAcoes();
     if(!refresh&&copiaDe&&Date.now()-copiaDe>120000)depois=true;
   }catch(e){
-    if(quieto&&S.vivo)$("stTxt").textContent=$("stTxt").textContent.replace(/, atualizando em segundo plano…$/,", a atualização falhou; clique em Atualizar da planilha");
+    if(quieto&&S.vivo)$("stTxt").textContent=$("stTxt").textContent.replace(/, atualizando em segundo plano…$/,", a atualização falhou; clique em Atualizar dados");
     else{status("bad","Sem leitura",S.vivo?"Mantendo a última leitura.":"Mostrando o produto de exemplo.");aviso(msgErro(e),true)}
   }finally{carregando=false;if(depois)setTimeout(function(){carregar(true,true)},300)}
 }
