@@ -215,6 +215,18 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
 #tTab tbody tr{cursor:pointer}
 #tTab tbody tr:hover{background:var(--accent-soft)}
 .rodape{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;font-size:13px}
+
+/* canal mais estreito: botão e etiquetas embaixo do nome; números um pouco maiores */
+#tCalc,#tAcaoCalc,#tRasc{font-size:13.5px}
+#tCalc td.canal,#tAcaoCalc td.canal,#tRasc td.canal{white-space:normal;max-width:118px;line-height:1.25}
+#tCalc td.canal .sub:has(button){display:block;margin:4px 0 0 0}
+#tCalc td.canal .pill{display:block;width:max-content;max-width:112px;margin:3px 0 0 0!important;text-align:left}
+#tCalc input,#tAcaoCalc input,#tRasc input{font-size:13.5px}
+#tCalc .sim input,#tAcaoCalc .sim input,#tRasc .sim input{width:78px!important}
+.cxfin{min-width:78px;font-size:13.5px}
+#tCalc td.pmin,#tAcaoCalc td.pmin,#tRasc td.pmin{font-size:15px}
+#tCalc th,#tCalc td,#tAcaoCalc th,#tAcaoCalc td,#tRasc th,#tRasc td{padding:7px 6px}
+#tCalc .pix input[aria-label^="PIX"],#tAcaoCalc .pix input[aria-label^="PIX"],#tRasc .pix input[aria-label^="PIX"]{width:38px!important}
 </style>
 <section id="v-tabela" class="view" hidden>
   <div class="card filters">
