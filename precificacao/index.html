@@ -84,6 +84,7 @@ tbody tr:last-child td{border-bottom:0}
     <a href="#historico" data-v="historico">Histórico de preços</a>
     <a href="#rascunho" data-v="rascunho">Rascunho</a>
     <a href="#verbas" data-v="verbas">Verbas aplicadas</a>
+    <a href="#queima" data-v="queima">Queima</a>
     <a href="#parametros" data-v="parametros">Comissões e parâmetros</a>
   </nav>
 </header>
@@ -137,6 +138,7 @@ th.simcol{color:var(--accent-text);background:var(--accent-soft)}
 #tCalc .sim input[aria-label^="Verba"],#tAcaoCalc .sim input[aria-label^="Verba"],#tRasc .sim input[aria-label^="Verba"],#tCalc .pix input[aria-label^="Acr"],#tAcaoCalc .sim input[aria-label^="Acr"],#tRasc .sim input[aria-label^="Acr"]{width:52px!important}
 #tCalc tr.det td{white-space:normal}
 .nota{font-size:13px;color:var(--muted);max-width:95ch;margin:0}
+.pill.queima{background:#dc2626!important;color:#fff!important;font-weight:700;white-space:nowrap}
 .sub.guide{color:#1d4ed8!important;font-weight:700}
 #tRasc td.refc{text-align:left;font-size:12px;line-height:1.3;max-width:150px!important;white-space:normal;font-weight:600;color:#1f2937}
 td.edt input{border-color:#e8590c!important;background:#fff1e0!important;font-weight:700;color:#9a3412}
@@ -288,6 +290,19 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
   </div>
 </section>
 
+<section id="v-queima" class="view" hidden>
+  <div class="card filters">
+    <div class="field" style="flex:1 1 260px"><label for="qQ">Filtrar por SKU, produto ou motivo</label><input id="qQ" type="search" autocomplete="off"></div>
+  </div>
+  <p class="nota" id="qNota">Espelho da aba "Margem por SKU" da planilha Monitor de Margem GE. Só leitura: para mudar, edite a planilha.</p>
+  <div class="card wrap">
+    <table id="tQueima">
+      <thead><tr><th>SKU</th><th>Produto</th><th>Canal</th><th class="num">% de margem aceitável</th><th>Motivo</th><th>Incluído em</th><th class="num">Preço de compra</th><th>Margem atual por canal</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
 <section id="v-verbas" class="view" hidden>
   <div class="card filters">
     <div class="field"><label for="vSit">Situação</label><select id="vSit"><option value="ativa">Ativas hoje</option><option value="">Todas</option><option value="fim">Encerradas</option></select></div>
@@ -362,6 +377,11 @@ function numK(v){var t=String(v==null?"":v).trim();if(/^-?\d+(\.\d+)?$/.test(t))
 // Planilha de peso cúbico: fretes por SKU (mesmas colunas que a base do sistema já consulta)
 var ML={sid:"1K5K202hEHvFnVQKDy4TxpODCxEc8eUAajb9wUFAIjUQ",aba:"'Histórico'",titulo:"DASH SANBOX & CENTRAL MELIPRO",faixas:["C2:E","H2:I","K2:N","P2:Q","W2:W","G2:G"]};
 // Guide do mês do Meli: aba "Guide <Mês>" da mesma planilha (categoria, descrição, Premium, Clássico, guide especial)
+// SKUs em queima: aba "Margem por SKU" da planilha do monitor de margem (SKU, produto, canal, % de margem aceitável, motivo, data)
+var QM={sid:"1lWzSUhvUaBSs_R23bvPyCICjUuoAc73mUkSzprTGDi4",aba:"'Margem por SKU'",titulo:"Monitor de Margem GE - Sanbox"};
+// linha de queima que vale para o SKU (ou o pai dele) neste canal; canal em branco vale em todos
+function queimaDe(sku,ch){var u=String(sku||"").toUpperCase(),b=base(u),r=null;(S.queima||[]).forEach(function(q){if((q.sku===u||q.sku===b)&&(q.canais===null||!ch||q.canais[ch])&&(!r||(q.sku===u&&r.sku!==u)))r=q});return r}
+function seloQueima(q,curto){return h("span",{class:"pill bad queima",title:"Em queima na planilha Margem por SKU"+(q.motivo?" · "+q.motivo:"")+(q.em?" · incluído em "+q.em:"")+(q.canalTxt?" · "+q.canalTxt:" · todos os canais"),text:(curto?"queima ":"Queima · margem aceitável ")+q.txt})}
 var MESES=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 function chaveCat(t){return norm(t).replace(/[^a-z0-9]+/g," ").trim()}
 // linhas do guide para uma categoria do Histórico (ex.: "BEBEDOUROS E PURIFICADOR" casa com "Bebedouros")
@@ -483,7 +503,7 @@ var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotaç�
  mgl:{verba:0,com:.14,frete:0,q:0,ads:.02,alvo:13,alvoMin:10,padrao:507.74,min:483.63,prat:949.9,ai:0,margem:.4047,final:820.71,acr:0,ao:.04,reb:.04,bm:.04,bs:.06},
  shp:{verba:0,com:.14,frete:0,ads:.02,padrao:538.95,min:478.63,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0},
  amz:{verba:0,com:.11,frete:0,ads:.028,padrao:518.41,min:462.37,alvo:17,alvoMin:10,prat:null,bol:0,margem:null,final:null,acr:0}}};
-var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],rascs:[],rasc:{id:null,nome:"",marca:"",compra:null,ref:"",v:{}},sujo:{},acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null,promos:[],promoIdx:{},mlInfo:null,mlb:{},idCanal:{},catMl:{},guide:null};
+var S={skus:[EXEMPLO],porSku:{},vivo:false,sel:EXEMPLO,sim:{},mud:[],ult:{},base:null,par:null,imp:null,limite:200,ref:hojeISO(),neg:{},negBase:{},negInfo:{},acoes:[],rascs:[],rasc:{id:null,nome:"",marca:"",compra:null,ref:"",v:{}},sujo:{},acaoF:null,acaoAberta:null,db:null,ed:{},edImp:{},aj:{},pend:{},edit:null,parOk:false,pc:{},pcInfo:null,negCat:{},catSku:{},catMarca:{},kdInfo:null,est:{},verbas:[],vbInfo:null,promos:[],promoIdx:{},mlInfo:null,mlb:{},idCanal:{},catMl:{},guide:null,queima:[],qmInfo:null};
 S.porSku[EXEMPLO.sku]=EXEMPLO;
 
 /* ---------- DOM util ---------- */
@@ -747,6 +767,7 @@ function rCalc(){
     var tdPad=h("td",{class:"num",text:fmt(e?e.padrao:null)}),tdMin=h("td",{class:"num pmin",text:fmt(e?e.min:null)}),tdVis=h("td",{class:"num"}),tdMar=h("td",{class:"num"});
     var tdC=h("td",{class:"canal"},k.nome),uso=k.kind==="ml"?emUso(l,k.id,ref):null,idc=subId(l,k.id);
     if(idc)tdC.appendChild(idc);
+    var qmC=queimaDe(l,k.id);if(qmC)tdC.appendChild(h("span",{class:"sub"},seloQueima(qmC,true)));
     if(uso===true)tdC.appendChild(h("span",{class:"sub"},h("span",{class:"pill good",title:"Envio usado agora neste anúncio, segundo o Histórico do Meli",text:"em uso"})));
     if(uso===false)tdC.appendChild(h("span",{class:"sub"},h("span",{class:"pill neutral",title:"O anúncio está rodando no outro tipo de envio",text:"fora de uso"})));
     if(ls.length>1||l!==s.sku)tdC.appendChild(h("span",{class:"sub",text:"anúncio "+l}));
@@ -813,8 +834,10 @@ function atualizaLinha(id){
   if(fin!=null&&tp==="reb"&&nz(c.reb)>0)L.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(c.reb)}));
   if(fin!=null&&tp==="verba"&&nz(c.vb)>0)L.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(c.vb)}));
   L.vis.textContent=fmt(e?e.vista:null);
-  var mg=e?(e.margem!=null?e.margem:margemC(L.k,e.d,c,P)):null;limpa(L.mar);L.mar.appendChild(pilMargem(mg,e));
-  if(e&&(e.bm||e.bs)&&fin!=null&&mg!=null)L.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(margemVista(L.k,e,P,fin))}));
+  var mg=e?(e.margem!=null?e.margem:margemC(L.k,e.d,c,P)):null,mgV=(e&&(e.bm||e.bs)&&fin!=null&&mg!=null)?margemVista(L.k,e,P,fin):null;limpa(L.mar);
+  // com PIX/boleto bancado pela Sanbox, a margem que vale é a da venda à vista: ela vira a Margem atual (e a Situação)
+  if(mgV!=null&&e.bs>0){var mgPrazo=mg;mg=mgV;L.mar.appendChild(pilMargem(mg,e));L.mar.title="Margem à vista, com o PIX/boleto da Sanbox. A prazo: "+pct(mgPrazo)}
+  else{L.mar.title="";L.mar.appendChild(pilMargem(mg,e));if(mgV!=null)L.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(mgV)}))}
   limpa(L.s);var fx=(!e||e.padrao==null&&e.min==null)?{cl:"neutral",t:"Sem cadastro no canal"}:faixa(mg,e);
   L.s.appendChild(h("span",{class:"pill "+fx.cl,text:fx.t}));
 }
@@ -904,6 +927,7 @@ function rTab(){
   var nVar=0;
   lista.slice(0,S.limite).forEach(function(s){
     var tr=h("tr",{tabindex:"0"},h("td",{class:"num",style:"text-align:left",text:s.sku}),h("td",{class:"nome",title:s.nome||"",text:s.nome||""}),h("td",{text:s.marca||""}));
+    var qmT=queimaDe(s.sku,canal||null);if(qmT)tr.firstChild.appendChild(h("span",{class:"sub"},seloQueima(qmT,true)));
     var ini0=tr.children.length;
     if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}},c=e.c,u=S.ult[s.sku+"|"+k1.id],na=acoesDe(s.sku,k1.id,S.ref).filter(function(a){return a.ini<=S.ref});
       tr.appendChild(h("td",{class:"num"},pct(c.com),e.neg?h("span",{class:"sub",text:"negociada até "+dBR(e.neg.fim).slice(0,5)}):null));
@@ -1385,6 +1409,22 @@ function rRascs(){
     bt.disabled=false});
 })();
 
+/* ---------- queima (espelho da aba Margem por SKU) ---------- */
+function rQueima(){
+  var tb=$("tQueima").tBodies[0],q=norm($("qQ").value.trim());limpa(tb);
+  if(S.qmInfo&&S.qmInfo.erro){tb.appendChild(h("tr",null,h("td",{colspan:"8",class:"muted",text:"Não foi possível ler a aba Margem por SKU agora. Clique em Atualizar dados."})));return}
+  var l=S.queima.filter(function(x){return !q||norm(x.r.join(" ")).indexOf(q)>=0});
+  l.forEach(function(x){var p=produtoDe(x.sku),tdM=h("td");
+    if(p)CH.forEach(function(k){if(x.canais!==null&&!x.canais[k.id])return;var e=efetivo(p,k,p.sku,S.ref);if(!e||!(e.c.prat>0)||e.margem==null)return;var mQ=e.bs>0&&e.fin!=null?margemVista(k,e,e.c.prat,e.fin):e.margem;if(mQ==null)return;
+      var abaixo=x.pct!=null&&mQ<x.pct-0.00005;tdM.appendChild(h("span",{class:"pill "+(abaixo?"bad":"neutral"),style:"margin:1px 4px 1px 0;display:inline-block",title:k.nome+": preço praticado "+fmt(e.c.prat)+(abaixo?" · abaixo da margem aceitável":""),text:k.nome+" "+pct(mQ)}))});
+    if(!tdM.firstChild)tdM.appendChild(h("span",{class:"muted",text:p?"sem preço praticado":"SKU fora do sistema"}));
+    var tr=h("tr",{tabindex:"0"},h("td",{class:"canal"},x.sku),h("td",{class:"nome",title:(p&&p.nome)||x.nome,text:(p&&p.nome)||x.nome}),h("td",{text:x.canalTxt||"Todos os canais"}),h("td",{class:"num"},seloQueima(x,true)),h("td",{text:x.motivo}),h("td",{text:x.em}),h("td",{class:"num",text:p?fmt(p.compra):"—"}),tdM);
+    if(p){tr.style.cursor="pointer";tr.addEventListener("click",function(){selecionar(p);location.hash="#calculadora"})}
+    tb.appendChild(tr)});
+  if(!l.length)tb.appendChild(h("tr",null,h("td",{colspan:"8",class:"muted",text:S.qmInfo?"Nenhum SKU em queima neste filtro.":"A aba Margem por SKU ainda está carregando."})));
+  $("qNota").textContent='Espelho da aba "Margem por SKU" da planilha Monitor de Margem GE, só leitura'+(S.qmInfo&&!S.qmInfo.erro?" ("+S.qmInfo.n+" SKUs em queima)":"")+'. Para mudar, edite a planilha. Enquanto o SKU estiver lá, ele aparece com a etiqueta vermelha na calculadora e na tabela completa. Na última coluna, fica em vermelho o canal cuja margem atual está abaixo da aceitável.';
+}
+$("qQ").addEventListener("input",rQueima);
 /* ---------- verbas (espelho da planilha) ---------- */
 function rVerbas(){
   var tb=$("tVerba").tBodies[0],st=$("vSit").value,ca=$("vCanal").value,q=norm($("vQ").value.trim());limpa(tb);
@@ -1472,7 +1512,7 @@ function msgErro(e){
   if(c==="formato")return "A resposta do Google Sheets veio em um formato inesperado; nada foi carregado.";
   return "Não foi possível ler a planilha agora ("+(c||"erro")+"). Tente Atualizar dados em instantes.";
 }
-var NOMES={};NOMES[SID]="Precificação Sanbox — dados do sistema";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NOMES[ML.sid]=ML.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
+var NOMES={};NOMES[SID]="Precificação Sanbox — dados do sistema";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NOMES[QM.sid]=QM.titulo;NOMES[ML.sid]=ML.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var carregando=false;
 // refresh: lê direto das planilhas (sem a cópia rápida). quieto: atualização em segundo plano, sem trocar o aviso do topo
@@ -1519,7 +1559,7 @@ async function carregar(refresh,quieto){
       // dispara já tudo o que não depende da lista de SKUs; as leituras abaixo reaproveitam estes pedidos
       [[TAB.pv+"!B"+LINHA0+":B"],[TAB.me+"!B"+LINHA0+":B"],[TAB.cm+"!A3:I21"],[TAB.cm+"!A24:B28"],
        ["tinyerp_produtos!H2:H",KD.sid],["tinyerp_produtos!C2:C",KD.sid],["tinyerp_produtos!Y2:AA",KD.sid],["tinyerp_produtos!AF2:AF",KD.sid],["tinyerp_produtos!AM2:AM",KD.sid],["tinyerp_estoque_produto!B2:D",KD.sid],
-       [PC.aba+"!A2:A",PC.sid],[PC.aba+"!J2:J",PC.sid],[PC.aba+"!O2:O",PC.sid],[PC.aba+"!V2:W",PC.sid],[VB.aba+"!A2:O",VB.sid]].concat(ML.faixas.map(function(f){return [ML.aba+"!"+f,ML.sid]})).concat(NEG.map(function(g){return [g.aba+"!A2:"+g.ult,g.sid]})).forEach(function(a){gv(a[0],a[1]).catch(function(){})})}
+       [PC.aba+"!A2:A",PC.sid],[PC.aba+"!J2:J",PC.sid],[PC.aba+"!O2:O",PC.sid],[PC.aba+"!V2:W",PC.sid],[VB.aba+"!A2:O",VB.sid],[QM.aba+"!A2:F",QM.sid]].concat(ML.faixas.map(function(f){return [ML.aba+"!"+f,ML.sid]})).concat(NEG.map(function(g){return [g.aba+"!A2:"+g.ult,g.sid]})).forEach(function(a){gv(a[0],a[1]).catch(function(){})})}
     var skuPv=await gv(TAB.pv+"!B"+LINHA0+":B"),skuMe=await gv(TAB.me+"!B"+LINHA0+":B");
     if(!skuPv.length)throw {code:"formato"};
     var g={pv:[],me:[]},n={pv:skuPv.length,me:skuMe.length},tarefas=[];
@@ -1574,6 +1614,13 @@ async function carregar(refresh,quieto){
       S.verbas=vb;S.vbInfo={n:vb.length,ativas:vb.filter(function(v){return sitVerba(v,S.ref)==="ativa"}).length}}
     catch(e){S.verbas=[];S.vbInfo={erro:true};falhas.push("as aplicações da planilha de verbas")}
     if((location.hash||"")==="#verbas")rVerbas();
+    // SKUs em queima (se falhar, o sistema só fica sem as etiquetas)
+    try{var qL=await gv(QM.aba+"!A2:F",QM.sid),qm=[];
+      qL.forEach(function(r){r=r||[];var sk=String(r[0]||"").trim().toUpperCase(),tx=String(r[3]||"").trim();if(!sk||!tx)return;var ct=String(r[2]||"").trim();
+        qm.push({r:r,sku:sk,nome:String(r[1]||"").trim(),canalTxt:ct,canais:ct?canaisVerba(ct):null,pct:num(tx.indexOf("%")>=0?tx:tx+"%"),txt:tx.indexOf("%")>=0?tx:tx+"%",motivo:String(r[4]||"").trim(),em:String(r[5]||"").trim()})});
+      S.queima=qm;S.qmInfo={n:qm.length}}
+    catch(e){S.queima=[];S.qmInfo={erro:true};falhas.push("os SKUs em queima (aba Margem por SKU)")}
+    if((location.hash||"")==="#queima")rQueima();
     // campanhas do Mercado Livre: aba Histórico da planilha de negociações (se falhar, só as ações do sistema valem)
     try{var mF=[];for(var mi=0;mi<ML.faixas.length;mi++)mF.push(gv(ML.aba+"!"+ML.faixas[mi],ML.sid));mF=await Promise.all(mF);
       var ult={},nLin=mF[0].length,mlbs={},catMl={};for(var ri=0;ri<nLin;ri++){var a3=mF[0][ri]||[],ctI=String((mF[5][ri]||[])[0]||"").trim(),skC=String(a3[2]||"").trim().toUpperCase();if(skC&&ctI)catMl[skC]=ctI;var hi=mF[1][ri]||[],kn=mF[2][ri]||[],pq=mF[3][ri]||[],st=String((mF[4][ri]||[])[0]||"").trim();
@@ -1637,10 +1684,10 @@ function quebraTitulos(){
 /* ---------- navegação ---------- */
 function preencheFiltros(){var ms=marcas(),cs=CH.map(function(k){return [k.id,k.nome]});opcoes($("fMarca"),ms,"Todas as marcas");opcoes($("hMarca"),ms,"Todas as marcas");opcoes($("fCanal"),cs,"Todos os canais");opcoes($("hCanal"),cs,"Todos os canais");opcoes($("lCanal"),cs,"Todos os canais");opcoes($("aCanal"),cs,"Escolha o canal");opcoes($("cCanal"),[["ml","Mercado Livre (as 4 linhas)"]].concat(cs),"Todos os canais")}
 function rota(){
-  var v=(location.hash||"").replace("#","");if(["calculadora","tabela","acoes","historico","rascunho","verbas","parametros"].indexOf(v)<0)v="calculadora";
+  var v=(location.hash||"").replace("#","");if(["calculadora","tabela","acoes","historico","rascunho","verbas","queima","parametros"].indexOf(v)<0)v="calculadora";
   Array.prototype.forEach.call(document.querySelectorAll(".view"),function(e){e.hidden=e.id!=="v-"+v});
   Array.prototype.forEach.call(document.querySelectorAll(".tabs a"),function(a){if(a.getAttribute("data-v")===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="historico")rHist();if(v==="rascunho")rRasc();if(v==="verbas")rVerbas();if(v==="parametros")rPar();
+  if(v==="tabela")rTab();if(v==="acoes")rAcoes();if(v==="historico")rHist();if(v==="rascunho")rRasc();if(v==="verbas")rVerbas();if(v==="queima")rQueima();if(v==="parametros")rPar();
   quebraTitulos();
 }
 window.addEventListener("hashchange",rota);
