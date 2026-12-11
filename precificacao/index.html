@@ -195,8 +195,8 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
     <table id="tCalc">
       <thead><tr>
         <th>Canal</th><th class="num">Comissão</th><th class="num soCalc">Rebate</th><th class="num">Frete</th><th class="num">Verba</th>
-        <th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num">Preço praticado</th><th class="num">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem atual</th><th class="num soCalc" title="10% menos a margem atual. Fica em branco quando a margem atual está em 10% ou mais.">Desconto aplicado</th>
-        <th class="num simcol">Alterar preço</th><th class="num simcol">Rebate, comissão ou verba</th><th class="num simcol">Acréscimo de frete</th><th class="num simcol soCalc">Preço final da campanha</th><th class="simcol">Situação</th>
+        <th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num simcol">Preço praticado</th><th class="num simcol">Rebate, comissão ou verba</th><th class="num">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem atual</th><th class="num soCalc" title="10% menos a margem atual. Fica em branco quando a margem atual está em 10% ou mais.">Desconto aplicado</th>
+        <th class="num simcol">Acréscimo de frete</th><th class="num simcol soCalc">Preço final da campanha</th><th class="simcol">Situação</th>
       </tr></thead>
       <tbody></tbody>
     </table>
@@ -762,7 +762,7 @@ function rCalc(){
   var tb=$("tCalc").tBodies[0],tn=$("tPromo").tBodies[0],promo=[],fc=$("cCanal").value;limpa(tb);limpa(tn);linhasCalc={};
   CH.forEach(function(k,ordem){if(fc&&(fc==="ml"?k.kind!=="ml":k.id!==fc))return;var ls=anuncios(s,k);ls.forEach(function(l){
     var id=k.id+"|"+l,e=efetivo(s,k,l,ref),c=e?e.c:{},acs=acoesDe(l,k.id,ref),ativas=acs.filter(function(a){return a.ini<=ref}).length;
-    var tdS=h("td",{class:"simcol"}),tdPrat=h("td",{class:"num"}),tdFin=h("td",{class:"num"}),tp=tipoX(k);
+    var tdS=h("td",{class:"simcol"}),tdPrat=h("td",{class:"num simcol sim"}),tdFin=h("td",{class:"num"}),tp=tipoX(k);
     function travado(w){return h("input",{type:"text",disabled:"disabled",style:"width:"+w+"px","aria-label":"Sem cadastro em "+k.nome})}
     var inp=e?campoAj(k,l,e,"pp",false,108,"Preço praticado"):travado(108);
     var inX=e?campoAj(k,l,e,tp==="reb"?"rb":tp==="com"?"com":"vb",tp!=="verba",78,tp==="reb"?"Rebate":tp==="com"?"Comissão do SKU":"Verba"):travado(78);
@@ -789,10 +789,11 @@ function rCalc(){
     if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:96px;white-space:normal;margin-left:auto",text:((xc.meli||xc.neg)?"":"Ação ")+xc.a.nome+" · até "+dBR(xc.a.fim).slice(0,5)}));
       if(xc.b&&xc.b.margem!=null)tdCamp.appendChild(h("span",{class:"sub"},pilMargem(xc.b.margem,{mMin:xc.b.mMin})))}else tdCamp.textContent="—";
     tb.appendChild(h("tr",null,tdC,tdCom,tdReb,celFrete(k,l,e),celVerba(e,c),
-      tdPad,tdMin,tdPrat,tdFin,
+      tdPad,tdMin,tdPrat,tdX,tdFin,
       celPix(k,l,e,"bm"),celPix(k,l,e,"bs"),
       tdVis,tdMar,tdDesc,
-      h("td",{class:"num simcol sim"},inp),tdX,celAcr(k,l,e),tdCamp,tdS));
+      celAcr(k,l,e),tdCamp,tdS));
+    tdPrat.appendChild(inp);
     linhasCalc[id]={k:k,l:l,e:e,fin:tdFin,prat:tdPrat,inp:inp,s:tdS,pad:tdPad,min:tdMin,vis:tdVis,mar:tdMar,com:tdCom,desc:tdDesc};atualizaLinha(id);
     if(e&&(e.neg||acs.length||S.edit===id)){
       var td=h("td",{colspan:"18"});
@@ -824,8 +825,9 @@ function rCalc(){
 // Preço praticado, preço final, preço à vista, margem e situação da linha mostram o que está valendo (planilha ou gravado no SKU)
 function atualizaLinha(id){
   var L=linhasCalc[id],e=L.e,c=e?e.c:{},P=c.prat,tp=tipoX(L.k),fin=e?e.fin:null;
-  limpa(L.prat);L.prat.appendChild(document.createTextNode(P>0?fmt(P):"—"));
-  if(e&&e.aj&&e.aj.pp!=null)L.prat.appendChild(h("span",{class:"sub",text:e.pratPl!=null?"base "+fmt(e.pratPl):"definido aqui"}));
+  // o preço praticado é o próprio campo de edição; embaixo fica só a referência da base quando o preço foi alterado aqui
+  var sbP=L.prat.querySelector(".subp");if(sbP)L.prat.removeChild(sbP);L.prat.title="";
+  if(e&&e.aj&&e.aj.pp!=null)L.prat.appendChild(h("span",{class:"sub subp",text:e.pratPl!=null?"base "+fmt(e.pratPl):"definido aqui"}));
   else if(e&&e.pratDe)L.prat.title=(e.pratDe==="neg"?"Preço negociado em vigor":"Preço da campanha em vigor")+(e.pratPl!=null?" · base "+fmt(e.pratPl):"");
   if(L.k.id==="crf"&&L.com&&e){var Pc=P>0?P:e.padrao,vx=L.com.querySelector(".fxp");if(vx)L.com.removeChild(vx);
     if(fixoPed(L.k,Pc))L.com.appendChild(h("span",{class:"sub fxp",title:"Pedido com valor de venda abaixo de 500,00 paga 4,00 fixos no Carrefour",text:"+ 4,00 por pedido"}))}
@@ -1047,16 +1049,16 @@ function rAcaoBox(){
   var c0=e0.c,f0=faixa(e0.margem,e0),mv0=margemVista(k,e0,c0.prat,e0.fin);
   var tdM0=h("td",{class:"num"},pil(e0.margem,e0));if(mv0!=null&&e0.margem!=null&&Math.abs(mv0-e0.margem)>0.00005)tdM0.appendChild(h("span",{class:"sub",text:"à vista "+pct(mv0)}));
   tb.appendChild(h("tr",null,h("td",{class:"canal"},"Vigente hoje",h("span",{class:"sub",text:k.nome})),h("td",{class:"num",text:pct(c0.com)}),h("td",{class:"num",text:fmt(nz(c0.frete))}),h("td",{class:"num",text:pct(c0.verba)}),
-    h("td",{class:"num",text:fmt(e0.padrao)}),h("td",{class:"num",text:fmt(e0.min)}),h("td",{class:"num",text:fmt(c0.prat)}),h("td",{class:"num",text:fmt(e0.fin)}),h("td",{class:"num",text:pctOut(e0.bm)+" %"}),h("td",{class:"num",text:pctOut(e0.bs)+" %"}),
-    h("td",{class:"num",text:fmt(e0.vista)}),tdM0,h("td",{class:"num simcol",text:fmt(c0.prat)}),h("td",{class:"num simcol",text:tp==="reb"?pct(nz(c0.reb)):tp==="verba"?fmt(nz(c0.vb)):pct(c0.com)}),h("td",{class:"num simcol",text:temAcr(k)?fmt(nz(c0.acr)):"—"}),
+    h("td",{class:"num",text:fmt(e0.padrao)}),h("td",{class:"num",text:fmt(e0.min)}),h("td",{class:"num simcol",text:fmt(c0.prat)}),h("td",{class:"num simcol",text:tp==="reb"?pct(nz(c0.reb)):tp==="verba"?fmt(nz(c0.vb)):pct(c0.com)}),h("td",{class:"num",text:fmt(e0.fin)}),h("td",{class:"num",text:pctOut(e0.bm)+" %"}),h("td",{class:"num",text:pctOut(e0.bs)+" %"}),
+    h("td",{class:"num",text:fmt(e0.vista)}),tdM0,h("td",{class:"num simcol",text:temAcr(k)?fmt(nz(c0.acr)):"—"}),
     h("td",{class:"simcol"},c0.prat==null?"—":h("span",{class:"pill "+f0.cl,text:f0.t}))));
   var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol"})};
   // editáveis aqui são os mesmos campos editáveis na linha da calculadora
   var tdX=tp==="reb"?ent("rb","Rebate",pctOut(nz(c0.reb)),64,1):tp==="verba"?ent("vb","Verba do canal",fmtCel(nz(c0.vb),0),78,0):ent("com","Comissão",pctOut(c0.com),64,1);
   tdX.appendChild(h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="verba"?"verba em valor":"% de comissão"}));
   tb.appendChild(h("tr",{style:"border-top:2px solid var(--accent)"},h("td",{class:"canal"},"Ação",h("span",{class:"sub",text:"edite os campos"})),o.com,k.kind==="ml"?ent("fr","Frete",fmtCel(nz(c0.frete),0),78,0):h("td",{class:"num",text:fmt(nz(c0.frete))}),o.ver,
-    o.pad,o.min,o.prat,o.fin,ent("bm","PIX/boleto canal",pctOut(e0.bm),56,1),ent("bs","PIX/boleto Sanbox",pctOut(e0.bs),56,1),o.vis,o.mar,
-    ent("preco","Preço",c0.prat!=null?fmtCel(c0.prat,0):"",92,0),tdX,temAcr(k)?ent("ac","Acréscimo de frete",fmtCel(nz(c0.acr),0),78,0):h("td",{class:"num simcol",text:"—"}),o.sit));
+    o.pad,o.min,ent("preco","Preço",c0.prat!=null?fmtCel(c0.prat,0):"",92,0),tdX,o.fin,ent("bm","PIX/boleto canal",pctOut(e0.bm),56,1),ent("bs","PIX/boleto Sanbox",pctOut(e0.bs),56,1),o.vis,o.mar,
+    temAcr(k)?ent("ac","Acréscimo de frete",fmtCel(nz(c0.acr),0),78,0):h("td",{class:"num simcol",text:"—"}),o.sit));
   box.appendChild(h("div",{class:"wrap"},tab));
   var rod=h("div",{style:"padding:12px 18px 16px"}),det=h("div",{class:"muted",style:"font-size:13px;margin-bottom:10px"}),msg=h("span",{class:"muted",style:"font-size:13px"}),bG=h("button",{type:"button",class:"btn pri",text:"Gravar ação"}),bC=h("button",{type:"button",class:"btn",text:"Fechar"});
   rod.appendChild(det);rod.appendChild(h("div",{style:"display:flex;gap:12px;align-items:center;flex-wrap:wrap"},bG,bC,msg));box.appendChild(rod);
@@ -1368,8 +1370,8 @@ function rRasc(){
       return h("td",{class:"num"+(sim?" simcol sim":" pix")},i,ehPct?h("span",{class:"muted",text:" %"}):null)}
     var c0=e0.c,tdX=tp==="reb"?ent("rb","Rebate",pctOut(nz(c0.reb)),64,1,1):tp==="verba"?ent("vb","Verba do canal",fmtCel(nz(c0.vb),0),78,0,1):ent("com","Comissão",pctOut(c0.com),64,1,1);
     tdX.appendChild(h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="verba"?"verba em valor":"% de comissão"}));
-    tb.appendChild(h("tr",null,h("td",{class:"canal",text:k.nome}),o.com,k.kind==="ml"?ent("fr","Frete",fmtCel(nz(c0.frete),0),74,0,0):h("td",{class:"num",text:fmt(nz(c0.frete))}),o.ver,o.pad,o.min,o.prat,o.fin,
-      ent("bm","PIX/boleto canal",pctOut(e0.bm),56,1,0),ent("bs","PIX/boleto Sanbox",pctOut(e0.bs),56,1,0),o.vis,o.mar,ent("preco","Preço",v.preco>0?fmtCel(v.preco,0):"",92,0,1),tdX,
+    tb.appendChild(h("tr",null,h("td",{class:"canal",text:k.nome}),o.com,k.kind==="ml"?ent("fr","Frete",fmtCel(nz(c0.frete),0),74,0,0):h("td",{class:"num",text:fmt(nz(c0.frete))}),o.ver,o.pad,o.min,ent("preco","Preço",v.preco>0?fmtCel(v.preco,0):"",92,0,1),tdX,o.fin,
+      ent("bm","PIX/boleto canal",pctOut(e0.bm),56,1,0),ent("bs","PIX/boleto Sanbox",pctOut(e0.bs),56,1,0),o.vis,o.mar,
       temAcr(k)?ent("ac","Acréscimo de frete",fmtCel(nz(c0.acr),0),74,0,1):h("td",{class:"num simcol",text:"—"}),o.sit));conta()});
   quebraTitulos();rRascs();
 }
