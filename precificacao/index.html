@@ -746,6 +746,8 @@ function selecionar(s){S.sel=s;S.sim={};$("q").value="";$("sug").hidden=true;rCa
 function rCalc(){
   if(S.acaoF&&S.acaoF.sku!==S.sel.sku){S.acaoF=null;rAcaoBox()}
   var s=S.sel,ref=S.ref,sI=comImpostos(s);$("pSku").textContent=s.sku;
+  // SKU em queima: uma etiqueta só, no título (com o canal, quando a queima vale só para um canal)
+  var uQ=String(s.sku).toUpperCase(),bQ=base(uQ);(S.queima||[]).filter(function(q){return q.sku===uQ||q.sku===bQ}).forEach(function(q){var tg=seloQueima(q,false);tg.style.marginLeft="8px";tg.style.fontFamily="var(--body)";if(q.canalTxt)tg.textContent+=" · "+q.canalTxt;$("pSku").appendChild(tg)});
   if(s.novo)$("pSku").appendChild(h("span",{class:"pill warn",style:"margin-left:8px",text:"Novo: ainda sem linha na base do sistema"}));
   var es=S.est[s.sku];$("pNome").textContent=s.nome||"";$("pMarca").textContent=s.marca||"";
   if($("ref").value!==ref)$("ref").value=ref;
@@ -768,7 +770,6 @@ function rCalc(){
     var tdPad=h("td",{class:"num",text:fmt(e?e.padrao:null)}),tdMin=h("td",{class:"num pmin",text:fmt(e?e.min:null)}),tdVis=h("td",{class:"num"}),tdMar=h("td",{class:"num"});
     var tdC=h("td",{class:"canal"},k.nome),uso=k.kind==="ml"?emUso(l,k.id,ref):null,idc=subId(l,k.id);
     if(idc)tdC.appendChild(idc);
-    var qmC=queimaDe(l,k.id);if(qmC)tdC.appendChild(h("span",{class:"sub"},seloQueima(qmC,true)));
     if(uso===true)tdC.appendChild(h("span",{class:"sub"},h("span",{class:"pill good",title:"Envio usado agora neste anúncio, segundo o Histórico do Meli",text:"em uso"})));
     if(uso===false)tdC.appendChild(h("span",{class:"sub"},h("span",{class:"pill neutral",title:"O anúncio está rodando no outro tipo de envio",text:"fora de uso"})));
     if(ls.length>1||l!==s.sku)tdC.appendChild(h("span",{class:"sub",text:"anúncio "+l}));
