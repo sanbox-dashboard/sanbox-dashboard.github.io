@@ -139,6 +139,7 @@ th.simcol{color:var(--accent-text);background:var(--accent-soft)}
 #tCalc .sim input[aria-label^="Verba"],#tAcaoCalc .sim input[aria-label^="Verba"],#tRasc .sim input[aria-label^="Verba"],#tCalc .pix input[aria-label^="Acr"],#tAcaoCalc .sim input[aria-label^="Acr"],#tRasc .sim input[aria-label^="Acr"]{width:52px!important}
 #tCalc tr.det td{white-space:normal}
 .nota{font-size:13px;color:var(--muted);max-width:95ch;margin:0}
+.cxfin{display:inline-block;min-width:70px;text-align:right;border:1px solid var(--line-strong);border-radius:6px;padding:4px 5px;background:var(--bg);font-weight:700}
 .pill.queima{background:#dc2626!important;color:#fff!important;font-weight:700;white-space:nowrap}
 .sub.guide{color:#1d4ed8!important;font-weight:700}
 #tRasc td.refc{text-align:left;font-size:12px;line-height:1.3;max-width:150px!important;white-space:normal;font-weight:600;color:#1f2937}
@@ -195,7 +196,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
     <table id="tCalc">
       <thead><tr>
         <th>Canal</th><th class="num">Comissão</th><th class="num soCalc">Rebate</th><th class="num">Frete</th><th class="num">Verba</th>
-        <th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num simcol">Preço praticado</th><th class="num simcol">Rebate, comissão ou verba</th><th class="num">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem atual</th><th class="num soCalc" title="10% menos a margem atual. Fica em branco quando a margem atual está em 10% ou mais.">Desconto aplicado</th>
+        <th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num simcol">Preço praticado</th><th class="num simcol">Rebate, comissão ou verba</th><th class="num simcol">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem atual</th><th class="num soCalc" title="10% menos a margem atual. Fica em branco quando a margem atual está em 10% ou mais.">Desconto aplicado</th>
         <th class="num simcol">Acréscimo de frete</th><th class="num simcol soCalc">Preço final da campanha</th><th class="simcol">Situação</th>
       </tr></thead>
       <tbody></tbody>
@@ -448,6 +449,8 @@ function nz(v){return v==null?0:v}
 // Carrefour: pedido com valor de venda abaixo de 500,00 paga 4,00 fixos
 var CRF={limite:500,fixo:4};
 var MARGEM_REF=0.10; // margem de referência do "Desconto aplicado"
+// preço final na mesma caixa do campo de preço praticado (só leitura)
+function cxFin(t){return h("span",{class:"cxfin",text:t})}
 function fixoPed(k,P){return k.id==="crf"&&P>0&&P<CRF.limite?CRF.fixo:0}
 // preço calculado sem a taxa fixa (p0) e com ela (p1): abaixo do limite vale o preço com a taxa; se a taxa empurrar para cima do limite, basta o próprio limite
 function comFixo(k,p0,p1){if(k.id!=="crf"||!(p0<CRF.limite))return p0;return p1<CRF.limite?p1:CRF.limite}
@@ -762,7 +765,7 @@ function rCalc(){
   var tb=$("tCalc").tBodies[0],tn=$("tPromo").tBodies[0],promo=[],fc=$("cCanal").value;limpa(tb);limpa(tn);linhasCalc={};
   CH.forEach(function(k,ordem){if(fc&&(fc==="ml"?k.kind!=="ml":k.id!==fc))return;var ls=anuncios(s,k);ls.forEach(function(l){
     var id=k.id+"|"+l,e=efetivo(s,k,l,ref),c=e?e.c:{},acs=acoesDe(l,k.id,ref),ativas=acs.filter(function(a){return a.ini<=ref}).length;
-    var tdS=h("td",{class:"simcol"}),tdPrat=h("td",{class:"num simcol sim"}),tdFin=h("td",{class:"num"}),tp=tipoX(k);
+    var tdS=h("td",{class:"simcol"}),tdPrat=h("td",{class:"num simcol sim"}),tdFin=h("td",{class:"num simcol pfin"}),tp=tipoX(k);
     function travado(w){return h("input",{type:"text",disabled:"disabled",style:"width:"+w+"px","aria-label":"Sem cadastro em "+k.nome})}
     var inp=e?campoAj(k,l,e,"pp",false,108,"Preço praticado"):travado(108);
     var inX=e?campoAj(k,l,e,tp==="reb"?"rb":tp==="com"?"com":"vb",tp!=="verba",78,tp==="reb"?"Rebate":tp==="com"?"Comissão do SKU":"Verba"):travado(78);
@@ -835,7 +838,7 @@ function atualizaLinha(id){
   if(L.k.tt&&L.com&&e){var Pt=P>0?P:(e.padrao>0?e.padrao:null);if(Pt){var tc=ttCustos(c,Pt),tot=tc.com+nz(c.ads)+tc.fixo/Pt;
     limpa(L.com);L.com.appendChild(document.createTextNode(pct(tot)));
     L.com.title="Sobre "+fmt(Pt)+(P>0?"":" (preço padrão)")+": comissão "+pct(tc.com)+" + "+fmt(Pt<TT.limite?TT.fixoBaixo:TT.fixoAlto)+" por item + frete grátis "+fmt(Math.min(TT.sfp*Pt,TT.sfpTeto))+" + campanha "+pct(c.ads)}}
-  limpa(L.fin);L.fin.appendChild(document.createTextNode(fin==null?"—":fmt(fin)));
+  limpa(L.fin);L.fin.appendChild(cxFin(fin==null?"—":fmt(fin)));
   if(fin!=null&&tp==="reb"&&nz(c.reb)>0)L.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(c.reb)}));
   if(fin!=null&&tp==="verba"&&nz(c.vb)>0)L.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(c.vb)}));
   L.vis.textContent=fmt(e?e.vista:null);
@@ -1049,10 +1052,10 @@ function rAcaoBox(){
   var c0=e0.c,f0=faixa(e0.margem,e0),mv0=margemVista(k,e0,c0.prat,e0.fin);
   var tdM0=h("td",{class:"num"},pil(e0.margem,e0));if(mv0!=null&&e0.margem!=null&&Math.abs(mv0-e0.margem)>0.00005)tdM0.appendChild(h("span",{class:"sub",text:"à vista "+pct(mv0)}));
   tb.appendChild(h("tr",null,h("td",{class:"canal"},"Vigente hoje",h("span",{class:"sub",text:k.nome})),h("td",{class:"num",text:pct(c0.com)}),h("td",{class:"num",text:fmt(nz(c0.frete))}),h("td",{class:"num",text:pct(c0.verba)}),
-    h("td",{class:"num",text:fmt(e0.padrao)}),h("td",{class:"num",text:fmt(e0.min)}),h("td",{class:"num simcol",text:fmt(c0.prat)}),h("td",{class:"num simcol",text:tp==="reb"?pct(nz(c0.reb)):tp==="verba"?fmt(nz(c0.vb)):pct(c0.com)}),h("td",{class:"num",text:fmt(e0.fin)}),h("td",{class:"num",text:pctOut(e0.bm)+" %"}),h("td",{class:"num",text:pctOut(e0.bs)+" %"}),
+    h("td",{class:"num",text:fmt(e0.padrao)}),h("td",{class:"num",text:fmt(e0.min)}),h("td",{class:"num simcol",text:fmt(c0.prat)}),h("td",{class:"num simcol",text:tp==="reb"?pct(nz(c0.reb)):tp==="verba"?fmt(nz(c0.vb)):pct(c0.com)}),h("td",{class:"num simcol pfin"},cxFin(fmt(e0.fin))),h("td",{class:"num",text:pctOut(e0.bm)+" %"}),h("td",{class:"num",text:pctOut(e0.bs)+" %"}),
     h("td",{class:"num",text:fmt(e0.vista)}),tdM0,h("td",{class:"num simcol",text:temAcr(k)?fmt(nz(c0.acr)):"—"}),
     h("td",{class:"simcol"},c0.prat==null?"—":h("span",{class:"pill "+f0.cl,text:f0.t}))));
-  var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol"})};
+  var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num simcol pfin"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol"})};
   // editáveis aqui são os mesmos campos editáveis na linha da calculadora
   var tdX=tp==="reb"?ent("rb","Rebate",pctOut(nz(c0.reb)),64,1):tp==="verba"?ent("vb","Verba do canal",fmtCel(nz(c0.vb),0),78,0):ent("com","Comissão",pctOut(c0.com),64,1);
   tdX.appendChild(h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="verba"?"verba em valor":"% de comissão"}));
@@ -1067,9 +1070,9 @@ function rAcaoBox(){
     [["com",1],["rb",1],["bm",1],["bs",1],["vb",0],["fr",0],["ac",0]].forEach(function(c){if(!ins[c[0]])return;var t=String(ins[c[0]].value).trim();if(!t){v[c[0]]=0;return}var x=c[1]?pctIn(t):num(t);if(x==null||x<0||(c[1]&&x>=1))erro=c[0];else v[c[0]]=x});
     return {v:v,erro:erro}}
   function conta(){var r=le(),vz=["pad","min","prat","fin","vis","mar","ver"];poe(o.com,pct(r.v.com!=null&&!r.erro?r.v.com:c0.com));
-    if(r.erro||!(r.v.preco>0)){vz.forEach(function(x){poe(o[x],"—")});poe(o.sit,h("span",{class:"pill "+(r.erro?"bad":"neutral"),text:r.erro?"Valor inválido":"Informe o preço"}));det.textContent="";return null}
+    if(r.erro||!(r.v.preco>0)){vz.forEach(function(x){poe(o[x],x==="fin"?cxFin("—"):"—")});poe(o.sit,h("span",{class:"pill "+(r.erro?"bad":"neutral"),text:r.erro?"Valor inválido":"Informe o preço"}));det.textContent="";return null}
     var e=calcAcao(k,l,r.v,ins.ini.value||S.ref);if(!e)return null;var b=baseDe(k,e,r.v.preco),fx=faixa(b.margem,e);
-    poe(o.ver,pct(b.verba));poe(o.pad,fmt(b.padrao));poe(o.min,fmt(b.min));poe(o.prat,fmt(b.preco));poe(o.fin,fmt(b.fin));poe(o.vis,fmt(b.vista));
+    poe(o.ver,pct(b.verba));poe(o.pad,fmt(b.padrao));poe(o.min,fmt(b.min));poe(o.prat,fmt(b.preco));poe(o.fin,cxFin(fmt(b.fin)));poe(o.vis,fmt(b.vista));
     if(tp==="reb"&&b.reb>0)o.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(b.reb)}));if(tp==="verba"&&b.vb>0)o.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(b.vb)}));
     poe(o.mar,pil(b.margem,e));if(b.mVista!=null&&Math.abs(b.mVista-b.margem)>0.00005)o.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(b.mVista)}));
     limpa(o.sit);o.sit.appendChild(h("span",{class:"pill "+fx.cl,text:fx.t}));if(b.min!=null&&b.fin!=null&&b.fin<b.min-0.005)o.sit.appendChild(h("span",{class:"sub"},h("span",{class:"pill warn",text:"Final abaixo do mínimo"})));
@@ -1357,10 +1360,10 @@ function rRasc(){
   var gdR=r.cg?guideDe(null,r.cg):gAuto,REFC={cb:"Comissão de 8% a 10%",shp:"10% do valor de venda",amz:"Comissão de 5% a 6%",mgl:"Rebate 4%"};
   function refDe(k){if(k.kind==="ml"){if(!S.guide)return "Guide do mês indisponível";var v=gdR?gdR[tipoGuide(k)]:null;return v?"Guide "+S.guide.mes.toLowerCase()+": rebate "+v:"Guide: escolha a categoria do Meli"}return REFC[k.id]||"—"}
   CH.forEach(function(k){if(!s.ch[k.id])return;var v=r.v[k.id]||(r.v[k.id]={}),tp=tipoX(k),e0=efRasc(s,k,v);if(!e0)return;
-    var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol refc"})};
+    var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num simcol pfin"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol refc"})};
     function poe(td,no){limpa(td);td.appendChild(typeof no==="string"?document.createTextNode(no):no)}
     function conta(){var e=efRasc(s,k,v);if(!e)return;var c=e.c,P=c.prat,mv=P==null?null:margemVista(k,e,P,e.fin);
-      poe(o.com,pct(c.com));if(k.tt)o.com.appendChild(h("span",{class:"sub",text:"+ item, frete grátis e campanha"}));poe(o.ver,pct(c.verba));poe(o.pad,fmt(e.padrao));poe(o.min,fmt(e.min));poe(o.prat,fmt(P));poe(o.fin,fmt(e.fin));poe(o.vis,fmt(e.vista));
+      poe(o.com,pct(c.com));if(k.tt)o.com.appendChild(h("span",{class:"sub",text:"+ item, frete grátis e campanha"}));poe(o.ver,pct(c.verba));poe(o.pad,fmt(e.padrao));poe(o.min,fmt(e.min));poe(o.prat,fmt(P));poe(o.fin,cxFin(fmt(e.fin)));poe(o.vis,fmt(e.vista));
       if(P!=null&&tp==="reb"&&nz(c.reb)>0)o.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(c.reb)}));if(P!=null&&tp==="verba"&&nz(c.vb)>0)o.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(c.vb)}));
       poe(o.mar,P==null?"—":pilMargem(e.margem,e));if(mv!=null&&e.margem!=null&&Math.abs(mv-e.margem)>0.00005)o.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(mv)}));
       limpa(o.sit);o.sit.appendChild(document.createTextNode(refDe(k)));if(k.kind==="ml"&&gdR&&gdR.esp)o.sit.appendChild(h("span",{class:"sub",style:"max-width:none;margin:0",text:"especial: "+gdR.esp}))}
