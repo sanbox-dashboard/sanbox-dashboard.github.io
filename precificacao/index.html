@@ -139,7 +139,6 @@ th.simcol{color:var(--accent-text);background:var(--accent-soft)}
 #tCalc .sim input[aria-label^="Verba"],#tAcaoCalc .sim input[aria-label^="Verba"],#tRasc .sim input[aria-label^="Verba"],#tCalc .pix input[aria-label^="Acr"],#tAcaoCalc .sim input[aria-label^="Acr"],#tRasc .sim input[aria-label^="Acr"]{width:52px!important}
 #tCalc tr.det td{white-space:normal}
 .nota{font-size:13px;color:var(--muted);max-width:95ch;margin:0}
-#tCalc td.desc.tem{background:#dc2626;color:#fff;font-weight:700}
 .pill.queima{background:#dc2626!important;color:#fff!important;font-weight:700;white-space:nowrap}
 .sub.guide{color:#1d4ed8!important;font-weight:700}
 #tRasc td.refc{text-align:left;font-size:12px;line-height:1.3;max-width:150px!important;white-space:normal;font-weight:600;color:#1f2937}
@@ -843,7 +842,7 @@ function atualizaLinha(id){
   if(mgV!=null&&e.bs>0){var mgPrazo=mg;mg=mgV;L.mar.appendChild(pilMargem(mg,e));L.mar.title="Margem à vista, com o PIX/boleto da Sanbox. A prazo: "+pct(mgPrazo)}
   else{L.mar.title="";L.mar.appendChild(pilMargem(mg,e));if(mgV!=null)L.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(mgV)}))}
   // Desconto aplicado, como na planilha: 10% de margem menos a margem atual; acima de 10% não mostra nada
-  if(L.desc){var dsc=mg==null||!(P>0)?null:MARGEM_REF-mg;limpa(L.desc);L.desc.className="num desc"+(dsc>0.00005?" tem":"");if(dsc>0.00005)L.desc.appendChild(document.createTextNode(pct(dsc)))}
+  if(L.desc){var dsc=mg==null||!(P>0)?null:MARGEM_REF-mg;limpa(L.desc);if(dsc>0.00005)L.desc.appendChild(h("span",{class:"pill bad",style:"font-size:13px",text:pct(dsc)}))}
   limpa(L.s);var fx=(!e||e.padrao==null&&e.min==null)?{cl:"neutral",t:"Sem cadastro no canal"}:faixa(mg,e);
   L.s.appendChild(h("span",{class:"pill "+fx.cl,text:fx.t}));
 }
