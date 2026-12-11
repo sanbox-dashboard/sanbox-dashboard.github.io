@@ -139,6 +139,7 @@ th.simcol{color:var(--accent-text);background:var(--accent-soft)}
 #tCalc .sim input[aria-label^="Verba"],#tAcaoCalc .sim input[aria-label^="Verba"],#tRasc .sim input[aria-label^="Verba"],#tCalc .pix input[aria-label^="Acr"],#tAcaoCalc .sim input[aria-label^="Acr"],#tRasc .sim input[aria-label^="Acr"]{width:52px!important}
 #tCalc tr.det td{white-space:normal}
 .nota{font-size:13px;color:var(--muted);max-width:95ch;margin:0}
+#tCalc td.desc.tem{background:#dc2626;color:#fff;font-weight:700}
 .pill.queima{background:#dc2626!important;color:#fff!important;font-weight:700;white-space:nowrap}
 .sub.guide{color:#1d4ed8!important;font-weight:700}
 #tRasc td.refc{text-align:left;font-size:12px;line-height:1.3;max-width:150px!important;white-space:normal;font-weight:600;color:#1f2937}
@@ -195,7 +196,7 @@ tr.det div{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:2
     <table id="tCalc">
       <thead><tr>
         <th>Canal</th><th class="num">Comissão</th><th class="num soCalc">Rebate</th><th class="num">Frete</th><th class="num">Verba</th>
-        <th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num">Preço praticado</th><th class="num">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem atual</th>
+        <th class="num">Preço padrão</th><th class="num">Preço mínimo</th><th class="num">Preço praticado</th><th class="num">Preço final</th><th class="num">PIX/boleto canal</th><th class="num">PIX/boleto Sanbox</th><th class="num">Preço à vista</th><th class="num">Margem atual</th><th class="num soCalc" title="10% menos a margem atual. Fica em branco quando a margem atual está em 10% ou mais.">Desconto aplicado</th>
         <th class="num simcol">Alterar preço</th><th class="num simcol">Rebate, comissão ou verba</th><th class="num simcol">Acréscimo de frete</th><th class="num simcol soCalc">Preço final da campanha</th><th class="simcol">Situação</th>
       </tr></thead>
       <tbody></tbody>
@@ -447,6 +448,7 @@ function num(v){
 function nz(v){return v==null?0:v}
 // Carrefour: pedido com valor de venda abaixo de 500,00 paga 4,00 fixos
 var CRF={limite:500,fixo:4};
+var MARGEM_REF=0.10; // margem de referência do "Desconto aplicado"
 function fixoPed(k,P){return k.id==="crf"&&P>0&&P<CRF.limite?CRF.fixo:0}
 // preço calculado sem a taxa fixa (p0) e com ela (p1): abaixo do limite vale o preço com a taxa; se a taxa empurrar para cima do limite, basta o próprio limite
 function comFixo(k,p0,p1){if(k.id!=="crf"||!(p0<CRF.limite))return p0;return p1<CRF.limite?p1:CRF.limite}
@@ -767,7 +769,7 @@ function rCalc(){
     var inX=e?campoAj(k,l,e,tp==="reb"?"rb":tp==="com"?"com":"vb",tp!=="verba",78,tp==="reb"?"Rebate":tp==="com"?"Comissão do SKU":"Verba"):travado(78);
     var tdX=h("td",{class:"num simcol sim"},inX,h("span",{class:"sub",text:tp==="reb"?"% de rebate":tp==="com"?"% de comissão":"verba em valor"}));
     var gdC=k.kind==="ml"?guideDe(l):null,tgC=txtGuide(k,gdC);if(tgC)tdX.appendChild(h("span",{class:"sub guide",title:"Guide de "+S.guide.mes+" do Meli · categoria "+gdC.cat+(gdC.esp?" · guide especial (DD, ODD e OR): "+gdC.esp:""),text:tgC}));
-    var tdPad=h("td",{class:"num",text:fmt(e?e.padrao:null)}),tdMin=h("td",{class:"num pmin",text:fmt(e?e.min:null)}),tdVis=h("td",{class:"num"}),tdMar=h("td",{class:"num"});
+    var tdPad=h("td",{class:"num",text:fmt(e?e.padrao:null)}),tdMin=h("td",{class:"num pmin",text:fmt(e?e.min:null)}),tdVis=h("td",{class:"num"}),tdMar=h("td",{class:"num"}),tdDesc=h("td",{class:"num desc"});
     var tdC=h("td",{class:"canal"},k.nome),uso=k.kind==="ml"?emUso(l,k.id,ref):null,idc=subId(l,k.id);
     if(idc)tdC.appendChild(idc);
     if(uso===true)tdC.appendChild(h("span",{class:"sub"},h("span",{class:"pill good",title:"Envio usado agora neste anúncio, segundo o Histórico do Meli",text:"em uso"})));
@@ -790,9 +792,9 @@ function rCalc(){
     tb.appendChild(h("tr",null,tdC,tdCom,tdReb,celFrete(k,l,e),celVerba(e,c),
       tdPad,tdMin,tdPrat,tdFin,
       celPix(k,l,e,"bm"),celPix(k,l,e,"bs"),
-      tdVis,tdMar,
+      tdVis,tdMar,tdDesc,
       h("td",{class:"num simcol sim"},inp),tdX,celAcr(k,l,e),tdCamp,tdS));
-    linhasCalc[id]={k:k,l:l,e:e,fin:tdFin,prat:tdPrat,inp:inp,s:tdS,pad:tdPad,min:tdMin,vis:tdVis,mar:tdMar,com:tdCom};atualizaLinha(id);
+    linhasCalc[id]={k:k,l:l,e:e,fin:tdFin,prat:tdPrat,inp:inp,s:tdS,pad:tdPad,min:tdMin,vis:tdVis,mar:tdMar,com:tdCom,desc:tdDesc};atualizaLinha(id);
     if(e&&(e.neg||acs.length||S.edit===id)){
       var td=h("td",{colspan:"18"});
       if(S.edit===id){var aj=e.aj||{},i1=h("input",{type:"text",inputmode:"decimal",id:"ajCom",value:pctOut(aj.com),placeholder:pctOut(e.c.com)}),i2=h("input",{type:"text",inputmode:"decimal",id:"ajBm",value:pctOut(aj.bm),placeholder:pctOut(e.bm)}),i3=h("input",{type:"text",inputmode:"decimal",id:"ajBs",value:pctOut(aj.bs),placeholder:pctOut(e.bs)});
@@ -840,6 +842,8 @@ function atualizaLinha(id){
   // com PIX/boleto bancado pela Sanbox, a margem que vale é a da venda à vista: ela vira a Margem atual (e a Situação)
   if(mgV!=null&&e.bs>0){var mgPrazo=mg;mg=mgV;L.mar.appendChild(pilMargem(mg,e));L.mar.title="Margem à vista, com o PIX/boleto da Sanbox. A prazo: "+pct(mgPrazo)}
   else{L.mar.title="";L.mar.appendChild(pilMargem(mg,e));if(mgV!=null)L.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(mgV)}))}
+  // Desconto aplicado, como na planilha: 10% de margem menos a margem atual; acima de 10% não mostra nada
+  if(L.desc){var dsc=mg==null||!(P>0)?null:MARGEM_REF-mg;limpa(L.desc);L.desc.className="num desc"+(dsc>0.00005?" tem":"");if(dsc>0.00005)L.desc.appendChild(document.createTextNode(pct(dsc)))}
   limpa(L.s);var fx=(!e||e.padrao==null&&e.min==null)?{cl:"neutral",t:"Sem cadastro no canal"}:faixa(mg,e);
   L.s.appendChild(h("span",{class:"pill "+fx.cl,text:fx.t}));
 }
