@@ -781,7 +781,7 @@ function rCalc(){
     else if(e&&e.fonteCom==="padrao")tdCom.appendChild(h("span",{class:"sub",text:"editada nos parâmetros"}));
     else if(e&&e.fonteCom==="cat")tdCom.appendChild(h("span",{class:"sub",text:"pela categoria"}));
 
-    if(e){var bAj=h("button",{type:"button",class:"mini",style:"margin-top:4px",text:S.edit===id?"Fechar ajuste":"Ajustar"});bAj.addEventListener("click",function(){S.edit=S.edit===id?null:id;rCalc()});tdC.appendChild(h("span",{class:"sub"},bAj));
+    if(e){
       var bAc=h("button",{type:"button",class:"mini",style:"margin-top:4px",title:"Calcular um preço de ação (oferta relâmpago, campanha) sem mexer no preço praticado e gravar com a base de cálculo",text:"Calcular ação"});bAc.addEventListener("click",function(){S.acaoF={ch:k.id,l:l,sku:S.sel.sku};rAcaoBox();try{$("acaoBox").scrollIntoView({behavior:"smooth",block:"center"})}catch(x){}});tdC.appendChild(h("span",{class:"sub"},bAc))}
     var xc=e?acaoAtiva(l,k.id,ref):null,tdReb=h("td",{class:"num"}),tdCamp=h("td",{class:"num simcol"});
     if(xc&&xc.reb>0){tdReb.appendChild(document.createTextNode(pct(xc.reb)));if(xc.rebV>0)tdReb.appendChild(h("span",{class:"sub",text:fmt(xc.rebV)+" da campanha"}))}
@@ -1261,7 +1261,7 @@ function rCfg(){
   Object.keys(cont).sort().forEach(function(m){var sl=h("select",{"aria-label":"Categoria da marca "+m,style:"font:inherit;font-size:13px;border:1px solid var(--line-strong);border-radius:6px;padding:3px 6px;background:var(--surface);color:var(--ink)"},h("option",{value:"",text:"Não definida"}));
     Object.keys(CAT).forEach(function(c){sl.appendChild(h("option",{value:c,text:c}))});sl.value=S.catMarca[m]||"";sl.addEventListener("change",function(){salvaCatMarca(m,sl.value).then(function(){$("cfgMsg").textContent=$("calcMsg").textContent})});
     tm.appendChild(h("tr",null,h("td",{class:"canal",text:m}),h("td",null,sl),h("td",{class:"num",text:String(cont[m])}),h("td",{class:"num",text:String(comCat[m]||0)})))});
-  if(!ks.length)ta.appendChild(h("tr",null,h("td",{colspan:"9",class:"muted",text:"Nenhum SKU com ajuste próprio. Use o botão Ajustar na calculadora."})));
+  if(!ks.length)ta.appendChild(h("tr",null,h("td",{colspan:"9",class:"muted",text:"Nenhum SKU com ajuste próprio."})));
 }
 async function gravaPar(novo,texto,imp){
   var m=$("cfgMsg"),db=await pegaDb();function diz(t){m.textContent=t;$("impMsg").textContent=t}
