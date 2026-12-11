@@ -23,19 +23,20 @@ button,input,select{font:inherit;color:inherit}
 .muted{color:var(--muted)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:1500px){.top{gap:8px 12px;padding:10px 12px}.top h1{font-size:19px}.tabs{gap:0}.tabs a{font-size:12.5px;padding:6px 7px}}
 </style>
 </head>
 <body>
 
 <style>
 .shell{max-width:1500px;margin:0 auto;padding:20px 16px 0;display:flex;flex-direction:column;gap:12px}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;justify-content:space-between;background:var(--head);color:var(--head-fg);border-radius:12px;padding:12px 16px;border-bottom:3px solid var(--accent)}
-.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;justify-content:flex-start;background:var(--head);color:var(--head-fg);border-radius:12px;padding:12px 16px;border-bottom:3px solid var(--accent)}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;white-space:nowrap}
 .logo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--accent);color:#231A14;font:700 18px var(--display)}
 .top h1{font-size:22px;font-weight:700;letter-spacing:.01em}
 .brand .tag{font-size:12.5px;color:var(--head-muted)}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tabs a{font:600 14px var(--body);padding:6px 12px;border-radius:var(--r);text-decoration:none;color:var(--head-muted);white-space:nowrap}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;align-items:center}
+.tabs a{font:600 13px var(--body);padding:6px 8px;border-radius:var(--r);text-decoration:none;color:var(--head-muted);white-space:nowrap}
 .tabs a:not([aria-current="page"]):hover{color:var(--head-fg);background:rgba(255,255,255,.08)}
 .tabs a[aria-current="page"]{color:var(--accent-ink);background:var(--accent)}
 .status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
@@ -76,7 +77,7 @@ tbody tr:last-child td{border-bottom:0}
 </style>
 <div class="shell">
 <header class="top">
-  <div class="brand"><span class="logo" aria-hidden="true">S</span><h1>Sanbox Precificação</h1><span class="tag">preço por canal, comissões e ações</span></div>
+  <div class="brand"><span class="logo" aria-hidden="true">S</span><h1>Sanbox Precificação</h1></div>
   <nav class="tabs" aria-label="Seções">
     <a href="#calculadora" data-v="calculadora">Calculadora por SKU</a>
     <a href="#tabela" data-v="tabela">Tabela completa</a>
