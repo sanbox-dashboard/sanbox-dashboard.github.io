@@ -140,8 +140,8 @@ th.simcol{color:var(--accent-text);background:var(--accent-soft)}
 #tCalc tr.det td{white-space:normal}
 .nota{font-size:13px;color:var(--muted);max-width:95ch;margin:0}
 .cxfin{display:inline-block;min-width:70px;text-align:right;border:1px solid var(--line-strong);border-radius:6px;padding:4px 5px;background:var(--bg);font-weight:700}
-td.pmin .mrot{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#8a6d00;line-height:1.1}
-td.pmin .mpro{display:block;font-size:13.5px;font-weight:800}
+.mrot{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#8a6d00;line-height:1.1}
+.mpro{display:block;font-size:13.5px;font-weight:800}
 tr.det.folga td{background:#eef4ff}
 tr.det.folga label{font-size:12px;font-weight:600;color:#1e3a8a;display:inline-flex;align-items:center;gap:5px}
 tr.det.folga input{width:46px!important;text-align:right;border:1px solid var(--line-strong);border-radius:6px;padding:3px 5px;font-size:13px}
@@ -750,6 +750,8 @@ function poeMin(td,e){limpa(td);if(!e||e.minVit==null){td.title="";td.appendChil
   td.title="Mínimo de vitrine (com folga de "+pct(e.fg)+" para promoção) e mínimo de promoção (piso, sem a folga)";
   td.appendChild(h("span",{class:"mrot",text:"vitrine"}));td.appendChild(document.createTextNode(fmt(e.minVit)));
   td.appendChild(h("span",{class:"mrot",style:"margin-top:4px",text:"promoção"}));td.appendChild(h("span",{class:"mpro",text:fmt(e.min)}))}
+// célula de preço mínimo fora da calculadora: com folga, vitrine em cima e promoção embaixo
+function celMin(e,extra){var td=h("td",{class:"num"});if(e&&e.minVit!=null){td.title="Mínimo de vitrine (com folga de "+pct(e.fg)+") e mínimo de promoção";td.appendChild(document.createTextNode(fmt(e.minVit)));td.appendChild(h("span",{class:"sub",text:"vitrine · promoção "+fmt(e.min)}))}else td.appendChild(document.createTextNode(fmt(e?e.min:null)));if(extra)td.appendChild(extra);return td}
 // quanto de desconto o preço final ainda aguenta até o mínimo de promoção
 function folgaInfo(e,fin){if(!e||e.min==null||!(fin>0))return null;var d=1-e.min/fin;return {d:d,cabe:d>0.00005}}
 function refresca(id){
@@ -983,12 +985,15 @@ function rTab(){
     if(k1){var e=efetivo(s,k1,s.sku,S.ref)||{c:{}},c=e.c,u=S.ult[s.sku+"|"+k1.id],na=acoesDe(s.sku,k1.id,S.ref).filter(function(a){return a.ini<=S.ref});
       tr.appendChild(h("td",{class:"num"},pct(c.com),e.neg?h("span",{class:"sub",text:"negociada até "+dBR(e.neg.fim).slice(0,5)}):null));
       var xa=acaoAtiva(s.sku,k1.id,S.ref);
-      tr.appendChild(h("td",{class:"num",text:fmt(e.padrao)}));tr.appendChild(h("td",{class:"num",text:fmt(e.min)}));tr.appendChild(h("td",{class:"num"},fmt(xa?xa.a.preco:c.prat),xa?seloAcao(xa):null));tr.appendChild(h("td",{class:"num",text:fmt(xa?xa.b.vista:e.vista)}));tr.appendChild(h("td",{class:"num"},xa?pilMargem(xa.b.margem,{mMin:xa.b.mMin}):pilMargem(e.margem,e)));
+      tr.appendChild(h("td",{class:"num",text:fmt(e.padrao)}));tr.appendChild(celMin(e));tr.appendChild(h("td",{class:"num"},fmt(xa?xa.a.preco:c.prat),xa?seloAcao(xa):null));tr.appendChild(h("td",{class:"num",text:fmt(xa?xa.b.vista:e.vista)}));tr.appendChild(h("td",{class:"num"},xa?pilMargem(xa.b.margem,{mMin:xa.b.mMin}):pilMargem(e.margem,e)));
       tr.appendChild(h("td",null,na.length?h("span",{class:"pill "+(na.length>1?"warn":"good"),text:na.map(function(a){return a.nome+" "+fmt(a.preco)}).join(" · ")}):"—"));
       tr.appendChild(h("td",{text:u?dataCurta(u.t)+" (de "+fmt(u.de)+")":"—"}));
     }else CH.forEach(function(k){var xb=(met==="prat"||met==="final"||met==="margem")?acaoAtiva(s.sku,k.id,S.ref):null;
       if(xb){tr.appendChild(h("td",{class:"num"},met==="margem"?pilMargem(xb.b.margem,{mMin:xb.b.mMin}):fmt(met==="prat"?xb.a.preco:xb.b.vista),seloAcao(xb)));return}
-      if(met==="margem"){var em=efetivo(s,k,s.sku,S.ref);tr.appendChild(h("td",{class:"num"},pilMargem(em?em.margem:null,em),seloNeg(s.sku,k.id,S.ref)));return}var c=s.ch[k.id]||{},v=c[met];if(v==null&&(met==="padrao"||met==="min")&&(s.novo||s._custoKd)){var en=efetivo(s,k,s.sku,S.ref);v=en?en[met]:null}tr.appendChild(h("td",{class:"num"},fmt(v),v!=null?seloNeg(s.sku,k.id,S.ref):null))});
+      if(met==="margem"){var em=efetivo(s,k,s.sku,S.ref);tr.appendChild(h("td",{class:"num"},pilMargem(em?em.margem:null,em),seloNeg(s.sku,k.id,S.ref)));return}var c=s.ch[k.id]||{},v=c[met];
+      // padrão e mínimo vêm do cálculo do sistema (com folga e afiliado), não do valor antigo da base
+      if(met==="padrao"||met==="min"){var en=efetivo(s,k,s.sku,S.ref);if(met==="min"&&en&&en.minVit!=null){tr.appendChild(celMin(en,seloNeg(s.sku,k.id,S.ref)));return}v=en?en[met]:null}
+      tr.appendChild(h("td",{class:"num"},fmt(v),v!=null?seloNeg(s.sku,k.id,S.ref):null))});
     // Meli: destaca o envio em uso (ME1 ou ME2) e esmaece o outro
     if(!k1)CH.forEach(function(k,i){if(k.kind!=="ml")return;var u=emUso(s.sku,k.id,S.ref),td=tr.children[ini0+i];if(!td||u==null)return;
       if(u){td.style.fontWeight="700";td.style.boxShadow="inset 3px 0 0 var(--good)";td.title=(td.title?td.title+" · ":"")+"Envio em uso neste anúncio"}else{td.style.opacity=".4";td.title="Envio fora de uso neste anúncio"}});
@@ -1002,12 +1007,13 @@ function rTab(){
     Object.keys(vars).sort().forEach(function(l){if(k1&&!vars[l][k1.id])return;nVar++;
       var tv=h("tr",{tabindex:"0"},h("td",{class:"num",style:"text-align:left"},l,h("span",{class:"sub",text:"anúncio de "+s.sku})),h("td",{class:"nome",title:s.nome||"",text:s.nome||""}),h("td",{text:s.marca||""}));
       if(k1){var ev=efetivo(s,k1,l,S.ref)||{c:{}},xv=acaoAtiva(l,k1.id,S.ref);
-        tv.appendChild(h("td",{class:"num"},pct(ev.c.com),ev.neg?h("span",{class:"sub",text:"negociada até "+dBR(ev.neg.fim).slice(0,5)}):null));tv.appendChild(h("td",{class:"num",text:fmt(ev.padrao)}));tv.appendChild(h("td",{class:"num",text:fmt(ev.min)}));
+        tv.appendChild(h("td",{class:"num"},pct(ev.c.com),ev.neg?h("span",{class:"sub",text:"negociada até "+dBR(ev.neg.fim).slice(0,5)}):null));tv.appendChild(h("td",{class:"num",text:fmt(ev.padrao)}));tv.appendChild(celMin(ev));
         tv.appendChild(h("td",{class:"num"},fmt(xv?xv.a.preco:ev.c.prat),xv?seloAcao(xv):null));tv.appendChild(h("td",{class:"num",text:fmt(xv?xv.b.vista:ev.vista)}));tv.appendChild(h("td",{class:"num"},xv?pilMargem(xv.b.margem,{mMin:xv.b.mMin}):pilMargem(ev.margem,ev)));
         tv.appendChild(h("td",{text:"—"}));tv.appendChild(h("td",{text:"—"}))}
       else CH.forEach(function(k){if(!vars[l][k.id]){tv.appendChild(h("td",{class:"num muted",text:"—"}));return}
         var e2=efetivo(s,k,l,S.ref)||{c:{}},x2=acaoAtiva(l,k.id,S.ref),selo=x2?seloAcao(x2):seloNeg(l,k.id,S.ref);
         if(met==="margem")tv.appendChild(h("td",{class:"num"},pilMargem(x2?x2.b.margem:e2.margem,x2?{mMin:x2.b.mMin}:e2),selo));
+        else if(met==="min"&&e2.minVit!=null)tv.appendChild(celMin(e2,selo));
         else tv.appendChild(h("td",{class:"num"},fmt(met==="prat"?(x2?x2.a.preco:e2.c.prat):met==="final"?(x2?x2.b.vista:e2.vista):met==="padrao"?e2.padrao:e2.min),selo))});
       tv.addEventListener("click",abrir);tv.addEventListener("keydown",function(e){if(e.key==="Enter")abrir()});tb.appendChild(tv)});
   });
@@ -1404,7 +1410,7 @@ function rRasc(){
     var o={com:h("td",{class:"num"}),ver:h("td",{class:"num"}),pad:h("td",{class:"num"}),min:h("td",{class:"num"}),prat:h("td",{class:"num"}),fin:h("td",{class:"num simcol pfin"}),vis:h("td",{class:"num"}),mar:h("td",{class:"num"}),sit:h("td",{class:"simcol refc"})};
     function poe(td,no){limpa(td);td.appendChild(typeof no==="string"?document.createTextNode(no):no)}
     function conta(){var e=efRasc(s,k,v);if(!e)return;var c=e.c,P=c.prat,mv=P==null?null:margemVista(k,e,P,e.fin);
-      poe(o.com,pct(c.com));if(k.tt)o.com.appendChild(h("span",{class:"sub",text:"+ item, frete grátis e campanha"}));poe(o.ver,pct(c.verba));poe(o.pad,fmt(e.padrao));poe(o.min,fmt(e.min));poe(o.prat,fmt(P));poe(o.fin,cxFin(fmt(e.fin)));poe(o.vis,fmt(e.vista));
+      poe(o.com,pct(c.com));if(k.tt)o.com.appendChild(h("span",{class:"sub",text:"+ item, frete grátis e campanha"}));poe(o.ver,pct(c.verba));poe(o.pad,fmt(e.padrao));poeMin(o.min,e);poe(o.prat,fmt(P));poe(o.fin,cxFin(fmt(e.fin)));poe(o.vis,fmt(e.vista));
       if(P!=null&&tp==="reb"&&nz(c.reb)>0)o.fin.appendChild(h("span",{class:"sub",text:"rebate "+pct(c.reb)}));if(P!=null&&tp==="verba"&&nz(c.vb)>0)o.fin.appendChild(h("span",{class:"sub",text:"verba "+fmt(c.vb)}));
       poe(o.mar,P==null?"—":pilMargem(e.margem,e));if(mv!=null&&e.margem!=null&&Math.abs(mv-e.margem)>0.00005)o.mar.appendChild(h("span",{class:"sub",text:"à vista "+pct(mv)}));
       limpa(o.sit);o.sit.appendChild(document.createTextNode(refDe(k)));if(k.kind==="ml"&&gdR&&gdR.esp)o.sit.appendChild(h("span",{class:"sub",style:"max-width:none;margin:0",text:"especial: "+gdR.esp}))}
