@@ -387,7 +387,7 @@ var LINHA0=5, LOTE=1000;
 // sheetsKey = alternativa só de leitura pela API do Google Sheets (exige planilhas compartilhadas por link). Sem backend, grava só neste navegador.
 var CFG={sheetsKey:"",backend:"https://script.google.com/macros/s/AKfycbzHTvmEAmbKqYummFWDLJLq5kU48OyrWsVQT2rIz3PDf7fFdz7PFMqA3pBSTks7GuI2/exec"};
 var CAMPOS=["com","bm","bs","fr","ac","pp","rb","vb","af","fg"]; // tudo o que pode ser gravado por SKU e canal
-var ROT={pp:"Preço praticado",rb:"Rebate",vb:"Verba",com:"Comissão do SKU",bm:"PIX/boleto canal",bs:"PIX/boleto Sanbox",fr:"Frete",ac:"Acréscimo de frete",af:"Afiliado",fg:"Folga para promoção"};
+var ROT={pp:"Preço praticado",rb:"Rebate",vb:"Verba",com:"Comissão do SKU",bm:"PIX/boleto canal",bs:"PIX/boleto Sanbox",fr:"Frete",ac:"Acréscimo de frete",af:"Comissão (afiliado)",fg:"Folga para promoção"};
 var EHPCT={rb:1,com:1,bm:1,bs:1};
 // Kondado (cadastro do Tiny): produtos novos, preço de compra (coluna AF "preco"), categoria e estoque
 var KD={sid:"1d4ORz_TloSJPBq8LZMrbD7YoPZSUFONExKg1heEBFrU",titulo:"KONDADO - Google Sheets"};
@@ -442,7 +442,7 @@ var CH=[
 ];
 // Regras do TikTok Shop (guia do Seller, vigência 15/07/2026): abaixo de 50,00 a comissão é 10% e a taxa por item 4,00;
 // a partir de 50,00 vale a comissão do canal (6%) e 6,00 por item. Frete Grátis: 6% do preço, limitado a 50,00 por produto.
-var TT={folga:.05,limite:50,comBaixa:.10,fixoBaixo:4,fixoAlto:6,sfp:.06,sfpTeto:50,linha:["TikTok Shop","7,00%","6,00%","1,00%","17","10","","",""]};
+var TT={folga:.05,af:.03,limite:50,comBaixa:.10,fixoBaixo:4,fixoAlto:6,sfp:.06,sfpTeto:50,linha:["TikTok Shop","7,00%","6,00%","1,00%","17","10","","",""]};
 // custos do TikTok para um preço: taxa percentual (comissão) e valor fixo (taxa por item + frete grátis)
 function ttCustos(c,P){var baixo=P<TT.limite;return {com:baixo?TT.comBaixa:nz(c.com),fixo:(baixo?TT.fixoBaixo:TT.fixoAlto)+Math.min(TT.sfp*P,TT.sfpTeto)}}
 // preço que cobre o custo "base" com a margem m (fração), respeitando as faixas de taxa do TikTok
@@ -633,7 +633,7 @@ function efetivo(s,k,l,ref,simCom){
   if(def.ads!=null){c.ads=def.ads;mudou=true}
   // Folga para promoção (qualquer canal; TikTok começa em 5%) e afiliado do TikTok (custo em % sobre a venda, sobe os mínimos)
   o.fg=aj&&aj.fg!=null?aj.fg:def.fg!=null?def.fg:(k.tt?TT.folga:0);o.fonteFg=aj&&aj.fg!=null?"sku":"canal";
-  o.af=k.tt&&aj&&aj.af!=null?aj.af:0;if(o.af>0){c.ads=nz(c.ads)+o.af;mudou=true}
+  o.af=!k.tt?0:(aj&&aj.af!=null?aj.af:TT.af);if(o.af>0){c.ads=nz(c.ads)+o.af;mudou=true}
   var pcr=S.pc[String(l).toUpperCase()]||S.pc[String(d0.sku).toUpperCase()]||null,fp=pcr&&PCMAP[k.id]?pcr[PCMAP[k.id]]:null;o.fonteFrete="planilha";
   if(fp!=null){o.fonteFrete="pc";if(Math.abs(fp-nz(c0.frete))>0.005){c.frete=fp;mudou=true}}
   if(aj&&aj.fr!=null){o.fonteFrete="sku";if(Math.abs(aj.fr-nz(c0.frete))>0.005)mudou=true;c.frete=aj.fr}
@@ -833,7 +833,7 @@ function rCalc(){
     // faixa da folga para promoção (TikTok sempre; outros canais quando tiverem folga): campos livres e o desconto que ainda cabe
     if(e&&(k.tt||e.fg>0||(e.aj&&e.aj.fg!=null))){var tdF=h("td",{colspan:"18"}),dvF=h("div"),infF=h("span");
       dvF.appendChild(h("label",null,"Folga para promoção",campoAj(k,l,e,"fg",true,46,"Folga para promoção"),"%"));
-      if(k.tt)dvF.appendChild(h("label",null,"Afiliado",campoAj(k,l,e,"af",true,46,"Afiliado"),"%"));
+      if(k.tt)dvF.appendChild(h("label",null,"Comissão (afiliado)",campoAj(k,l,e,"af",true,46,"Afiliado"),"%"));
       dvF.appendChild(infF);tdF.appendChild(dvF);tb.appendChild(h("tr",{class:"det folga"},tdF));linhasCalc[id].folga=infF;atualizaLinha(id)}
     if(e&&(e.neg||acs.length||S.edit===id)){
       var td=h("td",{colspan:"18"});
