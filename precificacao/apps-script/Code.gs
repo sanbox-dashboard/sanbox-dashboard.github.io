@@ -132,6 +132,8 @@ var PLANILHAS = {
   '1d4ORz_TloSJPBq8LZMrbD7YoPZSUFONExKg1heEBFrU': ['tinyerp_produtos', 'tinyerp_estoque_produto'],  // KONDADO - Google Sheets
   '1qXc13_1Om1doX5exy6TCvAJxoRgELjxoTyd-mi_Hf8I': ['Aplicações de Verba'],                          // Verbas
   '1lWzSUhvUaBSs_R23bvPyCICjUuoAc73mUkSzprTGDi4': ['Margem por SKU'],                               // Monitor de Margem GE - Sanbox (SKUs em queima)
+  '1b5x0y9dGNyxcn04QHuBr62LrMlbYBl74WKTrAF-0Q08': ['Histórico de Ajustes'],                        // Agente Shopee - Conferência de Preços (promoções)
+  '1FmqySohhKUhZhOyPpVa3nfMroAF1NbSDeMSI9bcWWsg': ['🤝 Negociações'],                               // Agente Magalu - Conferência de Preços (negociações)
   '1K5K202hEHvFnVQKDy4TxpODCxEc8eUAajb9wUFAIjUQ': ['Histórico', 'Guide *']                                   // DASH SANBOX & CENTRAL MELIPRO (campanhas e guide do mês do Meli)
 };
 

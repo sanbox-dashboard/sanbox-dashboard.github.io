@@ -397,6 +397,11 @@ function numK(v){var t=String(v==null?"":v).trim();if(/^-?\d+(\.\d+)?$/.test(t))
 // Planilha de peso cúbico: fretes por SKU (mesmas colunas que a base do sistema já consulta)
 var ML={sid:"1K5K202hEHvFnVQKDy4TxpODCxEc8eUAajb9wUFAIjUQ",aba:"'Histórico'",titulo:"DASH SANBOX & CENTRAL MELIPRO",faixas:["C2:E","H2:I","K2:N","P2:Q","W2:W","G2:G"]};
 // Guide do mês do Meli: aba "Guide <Mês>" da mesma planilha (categoria, descrição, Premium, Clássico, guide especial)
+// Promoções da Shopee e negociações da Magalu (planilhas dos agentes de conferência de preços)
+var SHP={sid:"1b5x0y9dGNyxcn04QHuBr62LrMlbYBl74WKTrAF-0Q08",aba:"'Histórico de Ajustes'",titulo:"Agente Shopee - Conferência de Preços"};
+var MGN={sid:"1FmqySohhKUhZhOyPpVa3nfMroAF1NbSDeMSI9bcWWsg",aba:"'🤝 Negociações'",titulo:"Agente Magalu - Conferência de Preços"};
+// lista única de campanhas: Meli + Shopee + Magalu
+function juntaPromos(){var l=(S.promosMl||[]).concat(S.promosX||[]),ix={};l.forEach(function(p){(ix[p.ch+"|"+p.sku]=ix[p.ch+"|"+p.sku]||[]).push(p)});S.promos=l;S.promoIdx=ix}
 // SKUs em queima: aba "Margem por SKU" da planilha do monitor de margem (SKU, produto, canal, % de margem aceitável, motivo, data)
 var QM={sid:"1lWzSUhvUaBSs_R23bvPyCICjUuoAc73mUkSzprTGDi4",aba:"'Margem por SKU'",titulo:"Monitor de Margem GE - Sanbox"};
 // linha de queima que vale para o SKU (ou o pai dele) neste canal; canal em branco vale em todos
@@ -506,7 +511,9 @@ function recalc(k,s,c,alvo,alvoMin){
 function base(x){x=String(x);while(/-[A-Za-z]+$/.test(x))x=x.replace(/-[A-Za-z]+$/,"");return x}
 function dmy(x){var m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(String(x||""));if(!m)return null;function z(n){return (n.length<2?"0":"")+n}
   return {d:m[3]+"-"+z(m[2])+"-"+z(m[1]),t:m[4]?z(m[4])+":"+m[5]:"00:00"}}
-function dBR(d){return d?d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4):"—"}
+function dBR(d){return !d?"—":d>="9999"?"em aberto":d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4)}
+// "até dd/mm" de uma campanha; as da Shopee e da Magalu não têm data de fim na planilha: valem enquanto estiverem lá
+function ateTxt(fim){return fim>="9999"?"em vigor":"até "+dBR(fim).slice(0,5)}
 function hojeISO(){var d=new Date();function z(n){return (n<10?"0":"")+n}return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())}
 function col(i){var s="";i++;while(i>0){var r=(i-1)%26;s=String.fromCharCode(65+r)+s;i=Math.floor((i-1)/26);}return s}
 function fmt(n){return n==null?"—":n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -514,7 +521,7 @@ function pct(n){return n==null?"—":(n*100).toLocaleString("pt-BR",{minimumFrac
 function norm(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}
 function balde(sku){var h=0;for(var i=0;i<sku.length;i++)h=(h*31+sku.charCodeAt(i))>>>0;var b=h%32;return "b"+(b<10?"0":"")+b}
 function vigenteEm(lista,ref){var b=null;(lista||[]).forEach(function(e){if(e.ini<=ref&&ref<=e.fim&&(!b||e.ord>b.ord))b=e});return b}
-window.__precificacao={idAnuncio:idAnuncio,emUso:emUso,acaoAtiva:function(a,b,c){return acaoAtiva(a,b,c)},chMeli:chMeli,ttCustos:ttCustos,ttPreco:ttPreco,CH:CH,efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
+window.__precificacao={idAnuncio:idAnuncio,emUso:emUso,acaoAtiva:function(a,b,c){return acaoAtiva(a,b,c)},chMeli:chMeli,ttCustos:ttCustos,ttPreco:ttPreco,CH:CH,juntaPromos:juntaPromos,efetivo:function(){return efetivo.apply(null,arguments)},S:function(){return S},pctIn:pctIn,num:num,margemC:margemC,precoParaC:precoParaC,recalc:recalc,canaisVerba:canaisVerba,sitVerba:sitVerba,verbasDe:verbasDe,base:base,dmy:dmy,vigenteEm:vigenteEm,col:col,CH:CH};
 
 /* ---------- estado ---------- */
 var EXEMPLO={sku:"TI1412",nome:"Monitor 3Green 19.5\" Ajuste de altura & Rotação Widescreen HD+ HDMI VGA",marca:"BELMICRO TECNOLOGIA S/A",compra:329.9,desc:0,F:329.9,G:299.38,I:0.022,J:0.0925,K:0,ch:{
@@ -650,7 +657,7 @@ function efetivo(s,k,l,ref,simCom){
   if(S.tmpRebB!=null)c.rebB=S.tmpRebB;
   // Preço da promoção em vigor vira o preço praticado por padrão: preço negociado (Casas Bahia) ou campanha aderida do Meli de menor preço.
   // O que alguém digitar em "Alterar preço" para o SKU vale no lugar.
-  var pmE=null;if(k.kind==="ml"){var rfE=ref||S.ref;promosDe(l,k.id).forEach(function(p){if(p.ok&&p.ini<=rfE&&rfE<=p.fim&&p.preco>0&&(!pmE||p.preco<pmE.preco))pmE=p})}
+  var pmE=null;if(k.kind==="ml"||k.id==="shp"||k.id==="mgl"){var rfE=ref||S.ref;promosDe(l,k.id).forEach(function(p){if(p.ok&&p.ini<=rfE&&rfE<=p.fim&&p.preco>0&&(!pmE||p.preco<pmE.preco))pmE=p})}
   if(pmE){var chE=pmE.preco+nz(pmE.rebV);o.promo=pmE;
     // enquanto a campanha estiver em vigor, o rebate dela vale por padrão, mesmo com o preço alterado à mão
     if(!(aj&&aj.rb!=null)&&chE>0){c.reb=nz(pmE.rebV)/chE;o.simul=true}
@@ -821,7 +828,7 @@ function rCalc(){
     var xc=e?acaoAtiva(l,k.id,ref):null,tdReb=h("td",{class:"num"}),tdCamp=h("td",{class:"num simcol"});
     if(xc&&xc.reb>0){tdReb.appendChild(document.createTextNode(pct(xc.reb)));if(xc.rebV>0)tdReb.appendChild(h("span",{class:"sub",text:fmt(xc.rebV)+" da campanha"}))}
     else if(e&&nz(c.reb)>0){tdReb.appendChild(document.createTextNode(pct(c.reb)));tdReb.appendChild(h("span",{class:"sub",text:e.aj&&e.aj.rb!=null?"só este SKU":"da base"}))}else tdReb.textContent="—";
-    if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:96px;white-space:normal;margin-left:auto",text:((xc.meli||xc.neg)?"":"Ação ")+xc.a.nome+" · até "+dBR(xc.a.fim).slice(0,5)}));
+    if(xc){tdCamp.appendChild(h("strong",{text:fmt(xc.a.preco)}));tdCamp.appendChild(h("span",{class:"sub",title:xc.a.nome,style:"max-width:96px;white-space:normal;margin-left:auto",text:((xc.meli||xc.neg)?"":"Ação ")+xc.a.nome+" · "+ateTxt(xc.a.fim)}));
       if(xc.b&&xc.b.margem!=null)tdCamp.appendChild(h("span",{class:"sub"},pilMargem(xc.b.margem,{mMin:xc.b.mMin})))}else tdCamp.textContent="—";
     tb.appendChild(h("tr",null,tdC,tdCom,tdReb,celFrete(k,l,e),celVerba(e,c),
       tdPad,tdMin,tdPrat,tdX,tdFin,
@@ -852,7 +859,7 @@ function rCalc(){
       tb.appendChild(h("tr",{class:"det"},td));
     }
     ((S.neg[k.id]||{})[l]||[]).forEach(function(n){var v=e&&e.neg===n;promo.push({o:ordem,k:k,l:l,tipo:"Comissão negociada",nome:n.ev||"Negociação",ini:n.ini,fim:n.fim,val:"comissão "+pct(n.com),pf:n.preco!=null?fmt(n.preco):"—",sit:v?"Vigente":ref<n.ini?"Futura":ref>n.fim?"Encerrada":"Substituída por outra mais recente",cl:v?"good":"neutral"})});
-    promosDe(l,k.id).forEach(function(p){var sp=sitPromo(p,ref);promo.push({o:ordem,k:k,l:l,tipo:"Campanha Meli",nome:p.nome+(p.mlb?" · "+p.mlb:""),ini:p.ini,fim:p.fim,val:p.reb>0?"rebate "+pct(p.reb)+(p.rebV>0?" ("+fmt(p.rebV)+")":""):"—",pf:fmt(p.preco),sit:sp,cl:sp==="Vigente"?"good":"neutral"})});
+    promosDe(l,k.id).forEach(function(p){var sp=sitPromo(p,ref);promo.push({o:ordem,k:k,l:l,tipo:"Campanha "+(p.org||"Meli"),nome:p.nome+(p.mlb?" · "+p.mlb:""),ini:p.ini,fim:p.fim,val:p.reb>0?"rebate "+pct(p.reb)+(p.rebV>0?" ("+fmt(p.rebV)+")":""):"—",pf:fmt(p.preco),sit:sp,cl:sp==="Vigente"?"good":"neutral"})});
     S.acoes.forEach(function(a){if(a.del||a.sku!==l||a.ch!==k.id)return;var si=sitAcao(a,ref);promo.push({o:ordem,k:k,l:l,tipo:"Ação promocional",nome:a.nome+(a.obs?" · "+a.obs:""),ini:a.ini,fim:a.fim,val:!a.base?"—":tipoX(k)==="reb"?(a.base.reb>0?"rebate "+pct(a.base.reb):"—"):tipoX(k)==="com"?"comissão "+pct(a.base.com):(a.base.vb>0?"verba "+fmt(a.base.vb):"—"),pf:fmt(a.base&&a.base.fin!=null?a.base.fin:a.preco),sit:si,cl:si==="Ativa"?"good":"neutral"})});
   })});
   // vigentes de todos os canais empilhadas no topo; depois as futuras e, por último, as encerradas
@@ -968,7 +975,7 @@ function acaoAtiva(sku,ch,ref){
 }
 // selo para canal com comissão negociada em vigor mas sem preço de campanha
 function seloNeg(sku,ch,ref){var n=vigenteEm((S.neg[ch]||{})[sku],ref);return n?h("span",{class:"sub",title:(n.ev||"Negociação")+": comissão "+pct(n.com)+", de "+dBR(n.ini)+" a "+dBR(n.fim)},h("span",{class:"pill good",text:"campanha até "+dBR(n.fim).slice(0,5)})):null}
-function seloAcao(x){return h("span",{class:"sub",title:(x.meli?"Campanha Meli ":x.neg?"Negociação ":"Ação ")+x.a.nome+", de "+dBR(x.a.ini)+" a "+dBR(x.a.fim)},h("span",{class:"pill good",text:((x.meli||x.neg)?"campanha até ":"ação até ")+dBR(x.a.fim).slice(0,5)}))}
+function seloAcao(x){return h("span",{class:"sub",title:(x.meli?"Campanha "+(x.meli.org||"Meli")+" ":x.neg?"Negociação ":"Ação ")+x.a.nome+", de "+dBR(x.a.ini)+" a "+dBR(x.a.fim)},h("span",{class:"pill good",text:((x.meli||x.neg)?"campanha ":"ação ")+ateTxt(x.a.fim)}))}
 function rTab(){
   var canal=$("fCanal").value,met=$("fMet").value,lista=filtrados(),th=$("tTab").tHead,tb=$("tTab").tBodies[0];limpa(th);limpa(tb);
   $("fMet").disabled=!!canal;
@@ -1569,7 +1576,7 @@ function msgErro(e){
   if(c==="formato")return "A resposta do Google Sheets veio em um formato inesperado; nada foi carregado.";
   return "Não foi possível ler a planilha agora ("+(c||"erro")+"). Tente Atualizar dados em instantes.";
 }
-var NOMES={};NOMES[SID]="Precificação Sanbox — dados do sistema";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NOMES[QM.sid]=QM.titulo;NOMES[ML.sid]=ML.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
+var NOMES={};NOMES[SID]="Precificação Sanbox — dados do sistema";NOMES[KD.sid]=KD.titulo;NOMES[PC.sid]=PC.titulo;NOMES[VB.sid]=VB.titulo;NOMES[QM.sid]=QM.titulo;NOMES[SHP.sid]=SHP.titulo;NOMES[MGN.sid]=MGN.titulo;NOMES[ML.sid]=ML.titulo;NEG.forEach(function(g){NOMES[g.sid]=g.titulo});
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
 var carregando=false;
 // refresh: lê direto das planilhas (sem a cópia rápida). quieto: atualização em segundo plano, sem trocar o aviso do topo
@@ -1616,7 +1623,7 @@ async function carregar(refresh,quieto){
       // dispara já tudo o que não depende da lista de SKUs; as leituras abaixo reaproveitam estes pedidos
       [[TAB.pv+"!B"+LINHA0+":B"],[TAB.me+"!B"+LINHA0+":B"],[TAB.cm+"!A3:I21"],[TAB.cm+"!A24:B28"],
        ["tinyerp_produtos!H2:H",KD.sid],["tinyerp_produtos!C2:C",KD.sid],["tinyerp_produtos!Y2:AA",KD.sid],["tinyerp_produtos!AF2:AF",KD.sid],["tinyerp_produtos!AM2:AM",KD.sid],["tinyerp_estoque_produto!B2:D",KD.sid],
-       [PC.aba+"!A2:A",PC.sid],[PC.aba+"!J2:J",PC.sid],[PC.aba+"!O2:O",PC.sid],[PC.aba+"!V2:W",PC.sid],[VB.aba+"!A2:O",VB.sid],[QM.aba+"!A2:F",QM.sid]].concat(ML.faixas.map(function(f){return [ML.aba+"!"+f,ML.sid]})).concat(NEG.map(function(g){return [g.aba+"!A2:"+g.ult,g.sid]})).forEach(function(a){gv(a[0],a[1]).catch(function(){})})}
+       [PC.aba+"!A2:A",PC.sid],[PC.aba+"!J2:J",PC.sid],[PC.aba+"!O2:O",PC.sid],[PC.aba+"!V2:W",PC.sid],[VB.aba+"!A2:O",VB.sid],[QM.aba+"!A2:F",QM.sid],[SHP.aba+"!A2:G",SHP.sid],[MGN.aba+"!A2:G",MGN.sid]].concat(ML.faixas.map(function(f){return [ML.aba+"!"+f,ML.sid]})).concat(NEG.map(function(g){return [g.aba+"!A2:"+g.ult,g.sid]})).forEach(function(a){gv(a[0],a[1]).catch(function(){})})}
     var skuPv=await gv(TAB.pv+"!B"+LINHA0+":B"),skuMe=await gv(TAB.me+"!B"+LINHA0+":B");
     if(!skuPv.length)throw {code:"formato"};
     var g={pv:[],me:[]},n={pv:skuPv.length,me:skuMe.length},tarefas=[];
@@ -1687,8 +1694,23 @@ async function carregar(refresh,quieto){
         var rv=num(pq[0]),rp=num(String(pq[1]||"").indexOf("%")>=0?pq[1]:String(pq[1]||"")+"%"),mlb=String(a3[1]||"").trim(),nm=String(a3[0]||"").trim()||"Campanha";
         ult[mlb+"|"+nm+"|"+di.d+"|"+df.d+"|"+chm+"|"+sk]={ch:chm,sku:sk,nome:nm,mlb:mlb,ini:di.d,fim:df.d,preco:pf,de:num(kn[2]),rebV:nz(rv),reb:rp!=null?rp:(pf>0?nz(rv)/pf:0),status:st,ok:/aderido/i.test(st),n:ri}}
       var lp=Object.keys(ult).map(function(c){return ult[c]}).sort(function(a,b){return a.n-b.n}),ix={};lp.forEach(function(p){(ix[p.ch+"|"+p.sku]=ix[p.ch+"|"+p.sku]||[]).push(p)});
-      if(!lp.length)throw {code:"formato"};S.promos=lp;S.promoIdx=ix;S.mlb=mlbs;S.catMl=catMl;S.mlInfo={n:lp.length,vig:lp.filter(function(p){return sitPromo(p,S.ref)==="Vigente"}).length}}
-    catch(e){S.promos=[];S.promoIdx={};S.mlb={};S.mlInfo={erro:true};falhas.push("as campanhas do Mercado Livre (aba Histórico)")}
+      if(!lp.length)throw {code:"formato"};S.promosMl=lp;juntaPromos();S.mlb=mlbs;S.catMl=catMl;S.mlInfo={n:lp.length,vig:lp.filter(function(p){return sitPromo(p,S.ref)==="Vigente"}).length}}
+    catch(e){S.promosMl=[];juntaPromos();S.mlb={};S.mlInfo={erro:true};falhas.push("as campanhas do Mercado Livre (aba Histórico)")}
+    // promoções da Shopee (aba Histórico de Ajustes: vale o último preço promocional de cada SKU) e negociações da Magalu (aba Negociações: valem enquanto estiverem listadas)
+    var px=[];
+    try{var sL=await gv(SHP.aba+"!A2:G",SHP.sid),us={};
+      sL.forEach(function(r,i){r=r||[];var sk=String(r[2]||"").trim().toUpperCase(),ac=String(r[4]||"").trim(),dt=dmy(r[0]),pd=num(String(r[6]||"").replace(/R\$\s*/,""));if(!sk||!dt||!(pd>0))return;
+        var a0=us[sk];if(a0&&a0.ini>dt.d)return;var mp=/promo[cç][aã]o\s+(.+?)(\s*\(|$)/i.exec(ac),ehP=/promo[cç][aã]o/i.test(ac);
+        us[sk]={ch:"shp",org:"Shopee",sku:sk,nome:ehP?(/minha promo/i.test(ac)?"Minha promoção":mp?"Promoção "+mp[1].trim():"Promoção"):ac,ini:dt.d,fim:"9999-12-31",preco:pd,de:num(String(r[5]||"").replace(/R\$\s*/,"")),rebV:0,reb:0,status:ehP?"Vigente":"Preço direto",ok:ehP,n:i,mlb:String(r[1]||"").trim()}});
+      var ls=Object.keys(us).map(function(c){return us[c]});px=px.concat(ls);S.shInfo={n:ls.length,vig:ls.filter(function(x){return x.ok}).length}}
+    catch(e){S.shInfo={erro:true};falhas.push("as promoções da Shopee (aba Histórico de Ajustes)")}
+    try{var gM=await gv(MGN.aba+"!A2:G",MGN.sid),lm=[];
+      gM.forEach(function(r,i){r=r||[];var sk=String(r[0]||"").trim().toUpperCase(),pf=num(String(r[3]||"").replace(/R\$\s*/,""));if(!sk||!(pf>0)||!/^[A-Z]{1,4}\d/.test(sk))return;
+        var rv=nz(num(String(r[5]||"").replace(/R\$\s*/,""))),rp=num(String(r[4]||"").indexOf("%")>=0?r[4]:String(r[4]||"")+"%");
+        lm.push({ch:"mgl",org:"Magalu",sku:sk,nome:String(r[2]||"").trim()||"Negociação",ini:"",fim:"9999-12-31",preco:pf,rebV:rv||(rp>0?pf*rp:0),reb:rp!=null?rp:0,pix:num(String(r[6]||"").replace(/R\$\s*/,"")),status:"Aprovada",ok:true,n:i})});
+      px=px.concat(lm);S.mgInfo={n:lm.length}}
+    catch(e){S.mgInfo={erro:true};falhas.push("as negociações da Magalu (aba Negociações)")}
+    S.promosX=px;juntaPromos();
     // guide do mês do Meli (pedido separado: se a aba do mês não existir, o resto segue normalmente)
     try{var mesG=MESES[Number(hojeISO().slice(5,7))-1],gL=await gv("'Guide "+mesG+"'!A2:E60",ML.sid),gl=[];
       gL.forEach(function(r){r=r||[];var ct=String(r[0]||"").trim(),pp=num(String(r[2]||"").indexOf("%")>=0?r[2]:""),pc=num(String(r[3]||"").indexOf("%")>=0?r[3]:"");if(!ct||(pp==null&&pc==null))return;var ds=String(r[1]||"").trim(),es=String(r[4]||"").trim();
